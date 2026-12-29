@@ -1,9 +1,12 @@
 """Inspect every input row. Never repair observations or sort records silently."""
 
+import csv
+import io
+import json
 from datetime import datetime, timedelta
 from math import isfinite
-import csv, io, json
-from qinghe.data import DT, WEIGHTS, CONFIGS
+
+from qinghe.data import CONFIGS, DT, WEIGHTS
 
 SETTINGS = json.loads((CONFIGS / "system.json").read_text(encoding="utf-8"))
 P, EM, Q = "面雨量P(mm)", "蒸发皿EM(mm)", "实测流量Q(m3/s)"
