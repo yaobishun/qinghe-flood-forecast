@@ -1,0 +1,338 @@
+openapi: 3.1.0
+info:
+  title: 青河流域 · 模型计算
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      summary: Health
+      operationId: health_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Health Health Get
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+  /api/v1/version:
+    get:
+      summary: Version
+      operationId: version_api_v1_version_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Version Api V1 Version Get
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+  /api/v1/simulate:
+    post:
+      summary: Simulate
+      operationId: simulate_api_v1_simulate_post
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 120
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Scenario'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/evaluate:
+    post:
+      summary: Evaluate
+      operationId: evaluate_api_v1_evaluate_post
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 120
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Evaluation'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/calibrate:
+    post:
+      summary: Calibrate
+      operationId: calibrate_api_v1_calibrate_post
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 120
+          title: Idempotency-Key
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/jobs/{job_id}:
+    get:
+      summary: Job
+      operationId: job_api_v1_jobs__job_id__get
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    Evaluation:
+      properties:
+        obs:
+          items:
+            type: number
+          type: array
+          title: Obs
+        sim:
+          items:
+            type: number
+          type: array
+          title: Sim
+        time:
+          items:
+            type: string
+          type: array
+          title: Time
+        dt:
+          type: number
+          exclusiveMinimum: 0.0
+          title: Dt
+      additionalProperties: false
+      type: object
+      required:
+      - obs
+      - sim
+      - time
+      - dt
+      title: Evaluation
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    Job:
+      properties:
+        id:
+          type: string
+          title: Id
+        status:
+          type: string
+          enum:
+          - queued
+          - running
+          - done
+          - failed
+          title: Status
+        result:
+          anyOf:
+          - additionalProperties: true
+            type: object
+          - type: 'null'
+          title: Result
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+      type: object
+      required:
+      - id
+      - status
+      title: Job
+    Receipt:
+      properties:
+        id:
+          type: string
+          title: Id
+        status:
+          type: string
+          enum:
+          - queued
+          - running
+          - done
+          - failed
+          title: Status
+      type: object
+      required:
+      - id
+      - status
+      title: Receipt
+    Scenario:
+      properties:
+        time:
+          items:
+            type: string
+          type: array
+          maxItems: 5000
+          minItems: 1
+          title: Time
+        rain:
+          items:
+            type: number
+          type: array
+          title: Rain
+        em:
+          items:
+            type: number
+          type: array
+          title: Em
+        obs:
+          anyOf:
+          - items:
+              type: number
+            type: array
+          - type: 'null'
+          title: Obs
+        state:
+          additionalProperties:
+            type: number
+          type: object
+          title: State
+        params:
+          additionalProperties:
+            type: number
+          type: object
+          title: Params
+        model:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Model
+        dt:
+          type: number
+          exclusiveMinimum: 0.0
+          title: Dt
+        area:
+          type: number
+          exclusiveMinimum: 0.0
+          title: Area
+      additionalProperties: false
+      type: object
+      required:
+      - time
+      - rain
+      - em
+      - state
+      - params
+      - model
+      - dt
+      - area
+      title: Scenario
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError

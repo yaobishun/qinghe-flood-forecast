@@ -1,0 +1,976 @@
+openapi: 3.1.0
+info:
+  title: 青河流域 · 预报业务
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      summary: Health
+      operationId: health_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Health Health Get
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+  /api/v1/login:
+    post:
+      summary: Login
+      operationId: login_api_v1_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Login Api V1 Login Post
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/logout:
+    post:
+      summary: Logout
+      operationId: logout_api_v1_logout_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Logout Api V1 Logout Post
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+      security:
+      - HTTPBearer: []
+  /api/v1/overview:
+    get:
+      summary: Overview
+      operationId: overview_api_v1_overview_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Overview Api V1 Overview Get
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+      security:
+      - HTTPBearer: []
+  /api/v1/datasets:
+    get:
+      summary: Datasets
+      operationId: datasets_api_v1_datasets_get
+      security:
+      - HTTPBearer: []
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                title: Response Datasets Api V1 Datasets Get
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+    post:
+      summary: Upload
+      description: UTF-8 CSV 正文和期初状态。异常数据保存质控清单并隔离。
+      operationId: upload_api_v1_datasets_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 120
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Dataset'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Upload Api V1 Datasets Post
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/datasets/{dataset}:
+    get:
+      summary: Dataset
+      operationId: dataset_api_v1_datasets__dataset__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: dataset
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Dataset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Dataset Api V1 Datasets  Dataset  Get
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/series/{station}:
+    get:
+      summary: Series
+      operationId: series_api_v1_series__station__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: station
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Station
+      - name: dataset
+        in: query
+        required: true
+        schema:
+          type: string
+          title: Dataset
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: Start
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: End
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                title: Response Series Api V1 Series  Station  Get
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/schemes:
+    get:
+      summary: Schemes
+      operationId: schemes_api_v1_schemes_get
+      security:
+      - HTTPBearer: []
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                title: Response Schemes Api V1 Schemes Get
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+    post:
+      summary: Create Scheme
+      operationId: create_scheme_api_v1_schemes_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 120
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Scheme'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Create Scheme Api V1 Schemes Post
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/schemes/{sid}/versions:
+    post:
+      summary: Revise Scheme
+      operationId: revise_scheme_api_v1_schemes__sid__versions_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: sid
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Sid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 120
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Scheme'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Revise Scheme Api V1 Schemes  Sid  Versions Post
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/schemes/{sid}/activate/{version}:
+    post:
+      summary: Activate
+      description: 启用指定的历史或新版本。
+      operationId: activate_api_v1_schemes__sid__activate__version__post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: sid
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Sid
+      - name: version
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Version
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 120
+          title: Idempotency-Key
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Activate Api V1 Schemes  Sid  Activate  Version  Post
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/schemes/{sid}:
+    delete:
+      summary: Archive
+      operationId: archive_api_v1_schemes__sid__delete
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: sid
+        in: path
+        required: true
+        schema:
+          type: integer
+          title: Sid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 120
+          title: Idempotency-Key
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Archive Api V1 Schemes  Sid  Delete
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/forecasts:
+    get:
+      summary: Forecasts
+      operationId: forecasts_api_v1_forecasts_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 100
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                title: Response Forecasts Api V1 Forecasts Get
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      summary: Forecast
+      description: 返回任务编号，轮询 GET /forecasts/{fid} 获取计算结果。
+      operationId: forecast_api_v1_forecasts_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 120
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Forecast'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/forecasts/{fid}:
+    get:
+      summary: Inspect Forecast
+      operationId: inspect_forecast_api_v1_forecasts__fid__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: fid
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Fid
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Inspect Forecast Api V1 Forecasts  Fid  Get
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/forecasts/{fid}/replay:
+    post:
+      summary: Replay
+      operationId: replay_api_v1_forecasts__fid__replay_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: fid
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Fid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 120
+          title: Idempotency-Key
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/forecasts/{fid}/issue:
+    post:
+      summary: Issue
+      operationId: issue_api_v1_forecasts__fid__issue_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: fid
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Fid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 120
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Review'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Issue Api V1 Forecasts  Fid  Issue Post
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/forecasts/{fid}/product:
+    get:
+      summary: Product
+      operationId: product_api_v1_forecasts__fid__product_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: fid
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Fid
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Product Api V1 Forecasts  Fid  Product Get
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/forecasts/{fid}/errors.csv:
+    get:
+      summary: Export Errors
+      operationId: export_errors_api_v1_forecasts__fid__errors_csv_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: fid
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Fid
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            text/csv: {}
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/audits:
+    get:
+      summary: Audits
+      operationId: audits_api_v1_audits_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: actor
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: Actor
+      - name: start
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: Start
+      - name: end
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ''
+          title: End
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 1000
+          minimum: 1
+          default: 200
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+                title: Response Audits Api V1 Audits Get
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/alerts:
+    get:
+      summary: Alerts
+      operationId: alerts_api_v1_alerts_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  additionalProperties: true
+                  type: object
+                type: array
+                title: Response Alerts Api V1 Alerts Get
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+      security:
+      - HTTPBearer: []
+  /api/v1/patrol:
+    post:
+      summary: Patrol
+      operationId: patrol_api_v1_patrol_post
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 120
+          title: Idempotency-Key
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                title: Response Patrol Api V1 Patrol Post
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/monitor:
+    get:
+      summary: Monitor
+      operationId: monitor_api_v1_monitor_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Monitor Api V1 Monitor Get
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+      security:
+      - HTTPBearer: []
+components:
+  schemas:
+    Dataset:
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Name
+        csv:
+          type: string
+          maxLength: 2000000
+          minLength: 1
+          title: Csv
+        state:
+          additionalProperties:
+            type: number
+          type: object
+          title: State
+      additionalProperties: false
+      type: object
+      required:
+      - name
+      - csv
+      - state
+      title: Dataset
+    Forecast:
+      properties:
+        scheme:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Scheme
+        dataset:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Dataset
+      additionalProperties: false
+      type: object
+      title: Forecast
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    Login:
+      properties:
+        username:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Username
+        password:
+          type: string
+          format: password
+          title: Password
+          writeOnly: true
+      additionalProperties: false
+      type: object
+      required:
+      - username
+      - password
+      title: Login
+    Receipt:
+      properties:
+        id:
+          type: string
+          title: Id
+        status:
+          type: string
+          enum:
+          - queued
+          - running
+          - done
+          - failed
+          title: Status
+      type: object
+      required:
+      - id
+      - status
+      title: Receipt
+    Review:
+      properties:
+        comment:
+          type: string
+          maxLength: 300
+          minLength: 1
+          title: Comment
+      additionalProperties: false
+      type: object
+      required:
+      - comment
+      title: Review
+    Scheme:
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Name
+        params:
+          additionalProperties:
+            type: number
+          type: object
+          title: Params
+        model:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Model
+        dataset:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Dataset
+        interval_minutes:
+          type: integer
+          maximum: 10080.0
+          minimum: 0.0
+          title: Interval Minutes
+          default: 0
+        note:
+          type: string
+          maxLength: 300
+          title: Note
+          default: ''
+      additionalProperties: false
+      type: object
+      required:
+      - name
+      - params
+      - model
+      - dataset
+      title: Scheme
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      scheme: bearer
