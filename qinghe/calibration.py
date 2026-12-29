@@ -11,7 +11,7 @@ def score(events, p):
     return float(np.mean([evaluate(e,simulate(e,p,False))["DC"] for e in events]))
 
 
-def fit():
+def fit(output_dir=OUT):
     events = [load(n) for n in TRAIN]
     keys = list(INITIAL)
     low, high = (np.array(x) for x in zip(*(RANGES[k] for k in keys)))
@@ -47,7 +47,7 @@ def fit():
         print(f'起点 {run}  平均 DC {candidates[-1]["mean_DC"]:.8f}  调用 {calls}',flush=True)
     winner = max(candidates,key=lambda c:c["mean_DC"])
     params = {k:winner[k] for k in keys}
-    save(OUT/"candidates.csv", candidates)
-    save(OUT/"trace.csv", log)
-    (OUT/"params.json").write_text(json.dumps(params,indent=2),encoding="utf-8")
+    save(output_dir/"candidates.csv", candidates)
+    save(output_dir/"trace.csv", log)
+    (output_dir/"params.json").write_text(json.dumps(params,indent=2),encoding="utf-8")
     return params

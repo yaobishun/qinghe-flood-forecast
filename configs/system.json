@@ -1,0 +1,9 @@
+{
+  "model": "xaj@1.0.0",
+  "default_event": "event2",
+  "patrol_seconds": 60,
+  "timeout_seconds": 150,
+  "dc_drop_limit": 0.01,
+  "session_hours": 8,
+  "rain_tolerance_mm": 0.051
+}
