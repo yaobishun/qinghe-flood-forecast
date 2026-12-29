@@ -1,0 +1,46 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>青河水文站 · 洪水过程</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f6;color:#16354b;font:15px/1.6 "Microsoft Yahei",sans-serif}
+main{max-width:1140px;margin:auto;padding:28px 20px}header,nav,.title,section,.key{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header,.title{justify-content:space-between}h1{font-size:28px;letter-spacing:1px;margin:4px 0 0}h2{font-size:19px;margin:0}
+small,.dim{color:#587589;font-size:13px}b{font-size:26px;display:block;font-variant-numeric:tabular-nums}
+button{padding:10px 16px;background:white;border:1px solid #d2e1e5;border-radius:6px;color:#30516a;font:inherit;cursor:pointer}
+button[aria-pressed=true]{color:white;background:#106d71;border-color:#106d71}nav{gap:6px}article,section,details{background:white;border:1px solid #dae6ea;border-radius:12px;margin-top:16px;padding:20px}
+section{justify-content:space-between}section div{flex:1;min-width:140px;border-left:3px solid #93cfc9;padding-left:15px}
+#info{background:#edf6f6;padding:10px 14px;font-size:14px;border-radius:5px;font-variant-numeric:tabular-nums}
+svg{display:block;width:100%;touch-action:pan-y}summary{cursor:pointer}details{overflow:auto}
+table{width:100%;text-align:right;font-variant-numeric:tabular-nums;border-collapse:collapse}th,td{padding:7px 10px;border-bottom:1px solid #e8eef1;white-space:nowrap}
+tr:hover{background:#f2f8f9}p{margin:10px 0}.key{gap:14px;font-size:13px}.key span:before{content:"";display:inline-block;width:18px;border-top:3px solid;vertical-align:middle;margin-right:5px}
+@media(max-width:720px){main{padding:12px}article,section{padding:12px}button{font-size:13px;padding:6px}b{font-size:20px}.plot{overflow:auto}svg{min-width:670px}}
+</style>
+<main><header><div><small>青河水文站　 /　 2023 年虚拟教学数据</small><h1>青河流域洪水预报系统</h1></div><nav id="nav"></nav></header>
+<section id="numbers"></section>
+<article><div class="title"><h2 id="period"></h2><div class="key"><span style="color:#638fb7">面雨量</span><span style="color:#203954">实测</span><span style="color:#bd6427">初值</span><span style="color:#008577">率定后</span></div></div>
+<div class="plot"><svg id="chart" viewBox="0 0 1000 380" aria-label="各时段雨量与出口流量过程" role="img"></svg></div>
+<div id="info"></div><p id="note" class="dim"></p></article>
+<details><summary>逐时段数据　/　流量单位 m³/s，雨量与蒸发单位 mm</summary><table><thead><tr><th>时间</th><th>面雨量</th><th>蒸发皿</th><th>实测</th><th>初值</th><th>率定后</th><th>误差</th></tr></thead><tbody id="body"></tbody></table></details>
+<p class="dim">新安江模型　·　2 000 km²　·　6 h 步长　·　仅用于课程历史回放，未接入实时测站。</p></main>
+<script>
+const data=__DATA__,limits=__THRESHOLDS__,el=id=>document.getElementById(id),chart=el('chart');
+const fmt=(v,n=2)=>v.toFixed(n),bar=(label,value,unit)=>'<div><small>'+label+'</small><b>'+value+'</b><small>'+unit+'</small></div>';
+function render(i){
+const e=data[i],s=e.score,d=e.series,n=d.length,x=j=>78+j*890/(n-1),top=Math.ceil(Math.max(...d.flatMap(r=>[r.initial,r.obs,r.Q]))/100)*100,y=v=>330-v/top*205;
+el('nav').innerHTML=data.map((a,j)=>'<button aria-pressed="'+(i===j)+'" onclick="render('+j+')">'+(j==3?'独立检验':'率定 '+(j+1))+'</button>').join('');
+el('numbers').innerHTML=bar('确定性系数 DC',fmt(s.DC,4),'初值 '+fmt(e.baseline.DC,4))+bar('RMSE',fmt(s.RMSE),'m³/s')+bar('模拟洪峰 (m³/s)',fmt(s.peak_sim),'实测 '+fmt(s.peak_obs))+bar('峰现时差',(s.peak_lag_h>0?'+':'')+s.peak_lag_h+' h',s.peak_time_sim.slice(5,16))+bar('洪量偏差',fmt(s.volume_pct)+'%','按时段积分');
+el('period').textContent=d[0].time.slice(0,10)+' 至 '+d[n-1].time.slice(0,10);
+const line=(x1,y1,x2,y2,c,w=1)=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'" stroke-width="'+w+'"/>',text=(a,b,t,anchor="end")=>'<text x="'+a+'" y="'+b+'" font-size="13" fill="#567186" text-anchor="'+anchor+'">'+t+'</text>';
+let g=text(58,24,'mm')+text(58,109,'m³/s')+line(67,20,979,20,'#aac3cf');
+for(let j=0;j<=4;j++){const v=j*top/4;g+=line(67,y(v),979,y(v),'#e0eaee')+text(58,y(v)+5,v)}
+const maxP=Math.max(...d.map(r=>r.P),1);
+d.forEach((r,j)=>{if(j%4===0)g+=text(x(j),358,r.time.slice(5,10),'middle');if(r.P>0)g+=line(x(j),20,x(j),20+65*r.P/maxP,'#86b1cd',14)+text(x(j),35+65*r.P/maxP,r.P,'middle')});
+for(const [k,c,dash] of [['initial','#c47938','7 5'],['obs','#203954',''],['Q','#008577','']]){
+g+='<polyline points="'+d.map((r,j)=>x(j)+','+y(r[k])).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="2.6" stroke-dasharray="'+dash+'"/>'}
+g+=d.map((r,j)=>'<circle cx="'+x(j)+'" cy="'+y(r.obs)+'" r="3.4" fill="white" stroke="#203954" stroke-width="1.7"/>').join('');
+chart.innerHTML=g+'<line id="cur" y1="18" y2="333" stroke="#558895" stroke-dasharray="3 3"/>';
+function point(j){const r=d[j];for(const a of ['x1','x2'])el('cur').setAttribute(a,x(j));el('info').textContent=r.time+'　｜　雨量 '+r.P+' mm　　实测 '+fmt(r.obs)+'　　初值 '+fmt(r.initial)+'　　率定后 '+fmt(r.Q)+'　　误差 '+fmt(r.error)+' m³/s'}
+point(d.findIndex(r=>r.obs===s.peak_obs));chart.onpointermove=ev=>{let a=chart.getBoundingClientRect();point(Math.min(n-1,Math.max(0,Math.round(((ev.clientX-a.left)*1000/a.width-78)*(n-1)/890))))};
+el('note').textContent='移动指针查看各时段。误差按模拟减实测计算。模拟峰值'+(s.peak_sim>=limits[1]?'达到保证流量':s.peak_sim>=limits[0]?'达到警戒流量，低于保证流量':'低于警戒流量')+'。教学阈值为 '+limits.join(' / ')+' m³/s。';
+el('body').innerHTML=d.map(r=>'<tr><td>'+r.time+'</td>'+['P','EM','obs','initial','Q','error'].map(k=>'<td>'+fmt(r[k],k==='EM'?3:2)+'</td>').join('')+'</tr>').join('');
+}render(3);
+</script></html>
