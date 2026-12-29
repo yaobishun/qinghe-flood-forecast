@@ -678,6 +678,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/forecasts/{fid}/chart.svg:
+    get:
+      summary: Hydrograph
+      description: 下载预报与实测叠加过程线。
+      operationId: hydrograph_api_v1_forecasts__fid__chart_svg_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: fid
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Fid
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            image/svg+xml: {}
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/audits:
     get:
       summary: Audits

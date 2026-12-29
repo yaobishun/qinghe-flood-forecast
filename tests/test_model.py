@@ -1,11 +1,13 @@
-from dataclasses import replace
 import json
+from dataclasses import replace
+
 import pytest
-from qinghe.data import CONFIGS, INITIAL, load, TRAIN, HOLDOUT
-from qinghe.hydrology import evaporate, runoff, split_sources, infiltrate
-from qinghe.engine import simulate, CHECKS, TOL
+
+from qinghe.data import CONFIGS, HOLDOUT, INITIAL, TRAIN, load
+from qinghe.engine import CHECKS, TOL, simulate
+from qinghe.hydrology import evaporate, infiltrate, runoff, split_sources
 from qinghe.metrics import evaluate
-from qinghe.routing import coefficients, reservoir, channel
+from qinghe.routing import channel, coefficients, reservoir
 
 
 def test_no_water():

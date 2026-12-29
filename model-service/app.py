@@ -1,16 +1,21 @@
 """Process-local compute queue. Durable snapshots live in the business service."""
 
-import hashlib, json, os, time, uuid
-from pathlib import Path
-from datetime import datetime, timedelta
+import hashlib
+import json
+import os
+import time
+import uuid
 from concurrent.futures import ThreadPoolExecutor
-from threading import Lock
+from datetime import datetime, timedelta
+from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Lock
 
 from fastapi import HTTPException
+
 from contracts.routes import model
-from qinghe.engine import simulate, CHECKS
-from qinghe.data import Event, ROOT, INITIAL, RANGES
+from qinghe.data import INITIAL, RANGES, ROOT, Event
+from qinghe.engine import CHECKS, simulate
 from qinghe.metrics import evaluate
 
 VERSION = json.loads((ROOT / "configs/system.json").read_text(encoding="utf-8"))[

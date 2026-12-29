@@ -1,7 +1,9 @@
 """Run with python -m uvicorn contracts.mock:app, export via python -m contracts.mock."""
 
 from pathlib import Path
+
 import yaml
+
 from .routes import business, model
 
 
@@ -30,6 +32,8 @@ class Fixture:
             return lambda *a: []
         if method == "replay":
             return self.submit
+        if method == "chart":
+            return lambda *_: "<svg/>"
         if method == "export":
             return lambda *_: "time,Q"
         return lambda *a: {}

@@ -1,8 +1,9 @@
 import pytest
+from fastapi import HTTPException
+
 from backend.catalog import SYSTEM, Catalog, valid_data
 from backend.storage import Store
 from contracts.routes import Dataset
-from fastapi import HTTPException
 from qinghe.data import DATA, load
 
 

@@ -1,6 +1,10 @@
-import importlib, json, time
+import importlib
+import json
+import time
+
 import pytest
 from fastapi.testclient import TestClient
+
 from qinghe.data import CONFIGS, load
 
 worker = importlib.import_module("model-service.app")

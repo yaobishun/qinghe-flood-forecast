@@ -163,6 +163,14 @@ class Service(Catalog, Schemes):
                 raise HTTPException(409, "未签发，禁止发布")
             return json.loads(row[0])
 
+    def chart(self, fid):
+        from .chart import hydrograph
+
+        r = self.detail(fid)
+        if not r["result"]:
+            raise HTTPException(409, "任务未完成")
+        return hydrograph(r)
+
     def export(self, fid):
         r = self.detail(fid)
         if not r["result"]:

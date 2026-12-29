@@ -1,0 +1,16 @@
+**
+!requirements-runtime.txt
+!contracts/
+!qinghe/
+!backend/
+!model-service/
+!data/
+!configs/
+!tests/
+!tests/golden/
+!frontend/
+frontend/node_modules/
+frontend/dist/
+**/__pycache__/
+**/.env*
+**/*.db

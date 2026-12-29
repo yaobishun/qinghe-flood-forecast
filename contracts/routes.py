@@ -1,9 +1,10 @@
 """HTTP contracts shared by the working server and the fixture server."""
 
 from typing import Annotated, Literal
-from fastapi import FastAPI, Depends, Header, HTTPException, Query
-from fastapi.security import HTTPBearer
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.responses import Response
+from fastapi.security import HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 PREFIX = "/api/v1"
@@ -191,6 +192,15 @@ def business(ops, lifespan=None):
             media_type="text/csv",
             headers={"Content-Disposition": 'attachment; filename="errors.csv"'},
         )
+
+    @app.get(
+        PREFIX + "/forecasts/{fid}/chart.svg",
+        response_class=Response,
+        responses={200: {"content": {"image/svg+xml": {}}}},
+    )
+    def hydrograph(fid: str, user: User):
+        """下载预报与实测叠加过程线。"""
+        return Response(ops.chart(fid), media_type="image/svg+xml")
 
     @app.get(PREFIX + "/audits")
     def audits(

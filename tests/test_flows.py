@@ -38,7 +38,7 @@ def env(tmp_path, monkeypatch):
             headers={**h[role], "Idempotency-Key": key or uuid.uuid4().hex},
         )
         assert response.status_code == code, response.text
-        return response.text if path.endswith(".csv") else response.json()
+        return response.text if path.endswith((".csv", ".svg")) else response.json()
 
     return service, req
 
@@ -52,6 +52,7 @@ def test_full_cycle(env):
     path = "forecasts/" + task["id"]
     result = r("GET", path)
     assert result["result"]["metrics"]["DC"] > 0.99
+    assert r("GET", path + "/chart.svg").count("<polyline") == 2
     assert "RMSE" in r("GET", path + "/errors.csv")
     r("GET", path + "/product", code=409)
     r("POST", path + "/issue", {"comment": "test"}, code=403)

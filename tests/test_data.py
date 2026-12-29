@@ -1,5 +1,6 @@
 import pytest
-from qinghe.data import DATA, read_event, rows, load, TRAIN, HOLDOUT
+
+from qinghe.data import DATA, HOLDOUT, TRAIN, load, read_event, rows
 
 
 def test_input_independence():

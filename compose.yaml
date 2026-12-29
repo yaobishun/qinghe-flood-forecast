@@ -1,0 +1,38 @@
+services:
+  model:
+    build:
+      context: .
+      target: model
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8101/health')"]
+      interval: 10s
+      start_period: 10s
+      timeout: 3s
+      retries: 4
+  web:
+    build:
+      context: .
+      target: web
+    depends_on:
+      model:
+        condition: service_healthy
+    environment:
+      MODEL_URL: http://model:8101
+      QH_DEMO: "${QH_DEMO:-1}"
+      QH_FORECASTER_PASSWORD: "${QH_FORECASTER_PASSWORD:-}"
+      QH_CHIEF_PASSWORD: "${QH_CHIEF_PASSWORD:-}"
+      QH_ADMIN_PASSWORD: "${QH_ADMIN_PASSWORD:-}"
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${QH_PORT:-8080}:8000"
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      start_period: 10s
+      timeout: 3s
+      retries: 4
+    volumes:
+      - qinghe-db:/app/runtime
+volumes:
+  qinghe-db:

@@ -1,8 +1,10 @@
 from pathlib import Path
+
 import yaml
 from fastapi.testclient import TestClient
+
 from contracts.mock import app
-from contracts.routes import model, business
+from contracts.routes import business, model
 
 
 def test_spec():
