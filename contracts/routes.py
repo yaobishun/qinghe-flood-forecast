@@ -40,6 +40,10 @@ class Scheme(Input):
 
 
 class Forecast(Input):
+    ensemble: bool = False
+    correct_until: int = Field(
+        0, ge=0, le=4999, description="用前 N 个时段的实测修正下一时段初态"
+    )
     scheme: int | None = None
     dataset: str | None = None
 
@@ -59,6 +63,8 @@ class Job(Receipt):
 
 
 class Scenario(Input):
+    correct_until: int = Field(0, ge=0, le=4999)
+    gain: float | None = Field(None, ge=0, le=1)
     time: list[str] = Field(min_length=1, max_length=5000)
     rain: list[float]
     em: list[float]

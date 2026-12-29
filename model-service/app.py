@@ -6,6 +6,7 @@ import os
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -21,6 +22,38 @@ from qinghe.metrics import evaluate
 VERSION = json.loads((ROOT / "configs/system.json").read_text(encoding="utf-8"))[
     "model"
 ]
+
+
+def roll(event, params, steps, gain):
+    """Assimilate outlet flow only after emitting the current prediction."""
+    if not event.obs or steps >= len(event.time) or gain is None:
+        raise ValueError("滚动校正需提供实测、增益并至少留一个预报时段")
+    state = event.state
+    series = []
+    edits = []
+    for i in range(len(event.time)):
+        segment = replace(
+            event,
+            state=state,
+            time=event.time[i : i + 1],
+            rain=event.rain[i : i + 1],
+            em=event.em[i : i + 1],
+            obs=None,
+        )
+        row = simulate(segment, params)[0]
+        series.append(row)
+        state = {k: row[k] for k in ("WU", "WL", "WD", "S", "QS", "QI", "QG", "Q")}
+        if i < steps:
+            state["Q"] += gain * (event.obs[i] - row["Q"])
+            edits.append(
+                dict(
+                    time=row["time"],
+                    before=row["Q"],
+                    obs=event.obs[i],
+                    after=state["Q"],
+                )
+            )
+    return series, edits
 
 
 def compute(action, data):
@@ -55,11 +88,15 @@ def compute(action, data):
         data.area,
         data.dt,
     )
-    series = simulate(event, data.params)
+    if data.correct_until:
+        series, edits = roll(event, data.params, data.correct_until, data.gain)
+    else:
+        series, edits = simulate(event, data.params), []
     q = [r["Q"] for r in series]
     metrics = evaluate(event, q) if data.obs and max(data.obs) > min(data.obs) else None
     i = q.index(max(q))
     return {
+        "corrections": edits,
         "model": VERSION,
         "peak": q[i],
         "peak_time": data.time[i],

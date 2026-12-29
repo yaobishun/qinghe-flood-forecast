@@ -256,6 +256,19 @@ components:
       title: Receipt
     Scenario:
       properties:
+        correct_until:
+          type: integer
+          maximum: 4999.0
+          minimum: 0.0
+          title: Correct Until
+          default: 0
+        gain:
+          anyOf:
+          - type: number
+            maximum: 1.0
+            minimum: 0.0
+          - type: 'null'
+          title: Gain
         time:
           items:
             type: string

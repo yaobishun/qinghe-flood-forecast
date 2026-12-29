@@ -11,6 +11,7 @@ from fastapi import HTTPException
 from qinghe.data import AREA, DT, RANGES, THRESHOLDS
 
 from .catalog import SYSTEM, Catalog, allow
+from .extensions import expand, options, warn
 from .quality import SETTINGS
 from .schemes import Schemes, freeze, version
 from .storage import Store, audit, digest, dump, notify, now, one
@@ -75,7 +76,7 @@ class Service(Catalog, Schemes):
 
         def run(db):
             cfg = version(db, data.scheme)
-            return enqueue(db, user, freeze(db, cfg, data.dataset))
+            return enqueue(db, user, options(freeze(db, cfg, data.dataset), data))
 
         return self.store.write(user, key, "forecast", data.model_dump(), run)
 
@@ -218,7 +219,7 @@ class Service(Catalog, Schemes):
                 )
 
     def compute(self, uid, snap):
-        return self.client.run(snap["input"], uid)
+        return expand(self.client, uid, snap)
 
     def process_one(self):
         with self.store.open(True) as db:
@@ -258,6 +259,16 @@ class Service(Catalog, Schemes):
                 (status, body, error, time.monotonic() - begin, uid),
             )
             audit(db, "system", "计算完成" if body else "计算失败", uid, error or "")
+            if body:
+                warn(db, uid, snap, result)
+                if result.get("corrections"):
+                    audit(
+                        db,
+                        "system",
+                        "滚动校正",
+                        uid,
+                        str(len(result["corrections"])) + " 个时段",
+                    )
             if error:
                 notify(db, "failed:" + uid, "服务", error)
         return True

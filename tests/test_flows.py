@@ -111,3 +111,27 @@ def test_outage(env, monkeypatch):
     s.process_one()
     assert s.detail(second)["result"]["metrics"] is None
     assert len(r("GET", "alerts")) >= 1
+
+
+def test_ensemble_and_correction(env):
+    service, r = env
+    r("POST", "forecasts", {"dataset": "example", "correct_until": 1}, code=422)
+    r("POST", "forecasts", {"dataset": "event1", "ensemble": True}, code=422)
+
+    def compute(**data):
+        fid = r("POST", "forecasts", data, code=202)["id"]
+        service.process_one()
+        return service.detail(fid)["result"]
+
+    base = compute(dataset="event2", ensemble=True)
+    band = base["ensemble"]
+    assert len(band["members"]) == 15
+    assert band["members"][7]["flow"] == pytest.approx([p["Q"] for p in base["series"]])
+    assert all(
+        lo <= mid <= hi for lo, mid, hi in zip(band["p05"], band["p50"], band["p95"])
+    )
+    assert any(a["kind"] == "超警" for a in r("GET", "alerts"))
+    fixed = compute(dataset="event2", correct_until=6)
+    assert len(fixed["corrections"]) == 6
+    assert fixed["series"][0] == base["series"][0]
+    assert fixed["series"][1]["Q"] != base["series"][1]["Q"]

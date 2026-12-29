@@ -867,6 +867,17 @@ components:
       title: Dataset
     Forecast:
       properties:
+        ensemble:
+          type: boolean
+          title: Ensemble
+          default: false
+        correct_until:
+          type: integer
+          maximum: 4999.0
+          minimum: 0.0
+          title: Correct Until
+          description: 用前 N 个时段的实测修正下一时段初态
+          default: 0
         scheme:
           anyOf:
           - type: integer

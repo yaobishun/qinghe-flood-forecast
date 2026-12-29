@@ -1,4 +1,5 @@
 {
+  "correction_gain": 0.45,
   "model": "xaj@1.0.0",
   "default_event": "event2",
   "patrol_seconds": 60,

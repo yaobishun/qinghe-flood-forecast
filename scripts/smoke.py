@@ -1,6 +1,9 @@
 """Exercise a running Compose stack using only its public HTTP port."""
 
-import os, time, uuid
+import os
+import time
+import uuid
+
 import httpx
 
 base = os.getenv("QH_URL", "http://127.0.0.1:8765")
