@@ -8,7 +8,7 @@ import httpx
 
 root = Path(__file__).resolve().parents[1]
 check = "--test" in sys.argv
-ports = (18101, 18080) if check else (8101, 8080)
+ports = (18101, 18080) if check else (8101, 8765)
 
 
 def shutdown(p):

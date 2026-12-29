@@ -1,12 +1,9 @@
 """Exercise a running Compose stack using only its public HTTP port."""
 
-import os
-import time
-import uuid
-
+import os, time, uuid
 import httpx
 
-base = os.getenv("QH_URL", "http://127.0.0.1:8080")
+base = os.getenv("QH_URL", "http://127.0.0.1:8765")
 c = httpx.Client(base_url=base + "/api/v1/", timeout=20, trust_env=False)
 
 

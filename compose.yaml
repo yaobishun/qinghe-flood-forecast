@@ -25,7 +25,7 @@ services:
       QH_ADMIN_PASSWORD: "${QH_ADMIN_PASSWORD:-}"
     restart: unless-stopped
     ports:
-      - "127.0.0.1:${QH_PORT:-8080}:8000"
+      - "127.0.0.1:${QH_PORT:-8765}:8000"
     healthcheck:
       test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 10s
