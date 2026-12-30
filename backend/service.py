@@ -210,18 +210,21 @@ class Service(Catalog, Schemes):
         )
         m = r["result"]["metrics"] or {}
         obs = r["snapshot"]["input"]["obs"]
-        start = len(r["result"].get("corrections", []))
+        correction = len(r["result"].get("corrections", []))
+        start = len(r["result"]["series"]) - r["result"].get("forecast_count", len(r["result"]["series"]) - correction)
+        for_history = r["result"].get("observed_metrics") or {}
         for i, v in enumerate(r["result"]["series"]):
+            score = (m if i >= start else for_history) if i >= correction else {}
             writer.writerow(
                 [
                     v["time"],
                     v["P"],
                     v["Q"],
                     obs[i] if obs else None,
-                    v["Q"] - obs[i] if obs else None,
-                    m.get("DC") if i >= start else None,
-                    m.get("RMSE") if i >= start else None,
-                    "预报期" if i >= start else "校正期",
+                    v["Q"] - obs[i] if obs and obs[i] is not None else None,
+                    score.get("DC"),
+                    score.get("RMSE"),
+                    "预报期" if i >= start else ("校正期" if i < correction else "历史期"),
                 ]
             )
         return "\ufeff" + f.getvalue()

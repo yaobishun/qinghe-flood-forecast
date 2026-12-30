@@ -16,6 +16,8 @@ def options(snap, data):
     if data.correct_until:
         if not body["obs"] or data.correct_until >= len(body["time"]):
             raise HTTPException(422, "校正需要实测资料，且必须留出未来时段")
+        if any(v is None for v in body["obs"][:data.correct_until]):
+            raise HTTPException(422, "校正范围超过连续实测时段")
         body.update(correct_until=data.correct_until, gain=SETTINGS["correction_gain"])
     if data.ensemble:
         pool = rows(DATA / "集合预报情景.csv")

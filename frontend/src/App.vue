@@ -108,10 +108,13 @@ const result = computed(() => entry.value?.result);
 const limits = computed(
   () => entry.value?.snapshot?.thresholds || overview.value.thresholds || [],
 );
+const knownCount = computed(() => input.value?.obs?.filter((q: unknown) => q != null).length ?? 0);
+const maxCut = computed(() => Math.min(knownCount.value, (input.value?.time?.length || 1) - 1));
+const partial = computed(() => knownCount.value > 0 && knownCount.value < input.value.time.length);
 const peaks = computed(
   () =>
     result.value?.peak ??
-    (input.value?.obs ? Math.max(...input.value.obs) : null),
+    (input.value?.obs ? Math.max(...input.value.obs.slice(0, knownCount.value)) : null),
 );
 const total = computed(() =>
   input.value?.rain?.reduce((a: number, b: number) => a + b, 0),
@@ -301,6 +304,8 @@ async function choose(id: string) {
   const b = await request("datasets/" + id);
   dataset.value = id;
   batch.value = b;
+  const count = b.series.obs?.filter((v: unknown) => v != null).length ?? 0;
+  cut.value = Math.max(1, Math.min(count, b.n - 1, count < b.n ? count : 8));
   entry.value = undefined;
   compare.value = undefined;
   mode.value = "plain";
@@ -677,7 +682,7 @@ async function notify() {
                 <option v-if="dataset === 'event2'" value="ensemble">
                   集合预报 · 15 组情景
                 </option>
-                <option v-if="input.obs" value="correct">滚动校正</option>
+                <option v-if="maxCut > 0" value="correct">滚动校正</option>
               </select></label
             >
             <label v-if="mode === 'correct'"
@@ -685,7 +690,7 @@ async function notify() {
                 v-model.number="cut"
                 type="number"
                 min="1"
-                :max="input.time.length - 1"
+                :max="maxCut"
             /></label>
           </div>
           <div v-else class="panel settings review">
@@ -729,7 +734,8 @@ async function notify() {
             按历史快照复算完成，最大流量差
             {{ fmt(result.replay_max_diff, 6) }} m³/s
           </div>
-          <div class="note" v-if="result?.corrections?.length">
+          <div v-if="partial" class="note">前 {{knownCount}} 个时段有实测。自 {{input.time[knownCount]}} 起的 {{input.time.length-knownCount}} 个时段为未来预报期，未观测流量保留为空。</div>
+          <div class="note" v-if="!partial && result?.corrections?.length">
             <template v-if="result.forecast_start">预报从 {{ result.forecast_start }} 开始，共 {{ result.forecast_count }} 个时段。洪峰、阈值判别和精度只统计预报期。</template>
             <template v-else>旧版全场统计，含校正期。请重新起报以查看未来洪峰。</template>
           </div>
@@ -819,7 +825,9 @@ async function notify() {
                   <div class="pair">
                     <span>峰时差</span><b>{{ metrics?.peak_lag_h ?? "—" }} h</b>
                   </div>
-                  <p v-if="!metrics">实测缺失或无方差，无法评价。</p>
+                  <p v-if="partial">未来流量尚无实测，预报期指标暂缺。</p>
+                  <p v-else-if="!metrics">实测缺失或无方差，无法评价。</p>
+                  <p v-if="result.observed_metrics">仅历史未校正段 · DC {{fmt(result.observed_metrics.DC,4)}}，RMSE {{fmt(result.observed_metrics.RMSE)}} m³/s</p>
                 </template>
                 <template v-else
                   ><div class="pair">
@@ -905,7 +913,7 @@ async function notify() {
                 <tr>
                   <th>批次名称</th>
                   <th>入库时间</th>
-                  <th>时段</th>
+                  <th>实测 / 总时段</th>
                   <th>质控状态</th>
                   <th>操作</th>
                 </tr>
@@ -914,7 +922,7 @@ async function notify() {
                 <tr v-for="d in datasets" :key="d.id">
                   <td>{{ d.name }}</td>
                   <td>{{ stamp(d.created) }}</td>
-                  <td>{{ d.n }}</td>
+                  <td>{{ d.observed }} / {{ d.n }}</td>
                   <td>
                     <span
                       class="tag"
@@ -1197,7 +1205,7 @@ async function notify() {
               "
           /></label>
           <label
-            >CSV 数据<textarea v-model="raw" rows="7" required></textarea>
+            >未来时段的实测流量可在行末连续留空，雨量和蒸发量仍须完整。<textarea v-model="raw" rows="7" required></textarea>
           </label>
           <label
             >期初状态 JSON<textarea

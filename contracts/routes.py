@@ -70,7 +70,7 @@ class Scenario(Input):
     time: list[str] = Field(min_length=1, max_length=5000)
     rain: list[float]
     em: list[float]
-    obs: list[float] | None = None
+    obs: list[float | None] | None = Field(None, description="与时间等长，仅末尾未来时段可连续为 null")
     state: dict[str, float]
     params: dict[str, float]
     model: Name

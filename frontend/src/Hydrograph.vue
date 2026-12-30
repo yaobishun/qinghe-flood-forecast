@@ -122,7 +122,7 @@ function render() {
           },
         })),
     };
-  if (p.result?.corrections?.length && p.result.forecast_start) {
+  if (p.result?.forecast_count < d.time.length && p.result.forecast_start) {
     const forecast = series.find((s) => s.name === "预报流量");
     forecast.markLine.data.push({
       xAxis: p.result.forecast_start,

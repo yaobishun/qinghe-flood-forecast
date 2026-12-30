@@ -77,6 +77,15 @@ def compute(action, data):
         not lo <= data.params[k] <= hi for k, (lo, hi) in RANGES.items()
     ):
         raise ValueError("参数缺失或超出范围")
+    known = 0
+    for i, value in enumerate(data.obs or []):
+        if value is None:
+            continue
+        if value < 0 or i != known:
+            raise ValueError("实测应为连续的非负前缀")
+        known += 1
+    if data.correct_until > known:
+        raise ValueError("校正范围超过连续实测时段")
     event = Event(
         "http",
         dates,
@@ -94,14 +103,17 @@ def compute(action, data):
         series, edits = simulate(event, data.params), []
     q = [r["Q"] for r in series]
     # All public forecast statistics start strictly after the last assimilated sample.
-    start = data.correct_until
+    partial = 0 < known < len(dates)
+    start = known if partial else data.correct_until
     horizon = q[start:]
-    obs = data.obs[start:] if data.obs else None
-    metrics = None
+    # Restrict verification to observed points not used for state correction.
+    begin = data.correct_until
+    obs = data.obs[begin:known] if data.obs else None
+    scores = None
     if obs and max(obs) > min(obs):
-        validation = replace(event, time=dates[start:], obs=obs,
-                             rain=event.rain[start:], em=event.em[start:])
-        metrics = evaluate(validation, horizon)
+        validation = replace(event, time=dates[begin:known], obs=obs,
+                             rain=event.rain[begin:known], em=event.em[begin:known])
+        scores = evaluate(validation, q[begin:known])
     i = start + horizon.index(max(horizon))
     return {
         "corrections": edits,
@@ -110,7 +122,9 @@ def compute(action, data):
         "forecast_count": len(horizon),
         "peak": q[i],
         "peak_time": data.time[i],
-        "metrics": metrics,
+        "metrics": None if partial else scores,
+        "observed_metrics": scores if partial else None,
+        "observed_count": known,
         "balance": {k: max(abs(r[k]) for r in series) for k in CHECKS},
         "series": [
             {

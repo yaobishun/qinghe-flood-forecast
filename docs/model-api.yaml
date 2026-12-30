@@ -289,10 +289,13 @@ components:
         obs:
           anyOf:
           - items:
-              type: number
+              anyOf:
+              - type: number
+              - type: 'null'
             type: array
           - type: 'null'
           title: Obs
+          description: 与时间等长，仅末尾未来时段可连续为 null
         state:
           additionalProperties:
             type: number

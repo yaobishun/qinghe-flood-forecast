@@ -41,6 +41,7 @@ def inspect(raw, state):
             result["obs"] = []
         result["stations"] = {k: [] for k in stations}
         last = None
+        missing_q = []
         for line, row in enumerate(table, 2):
             if line > 5001:
                 flag(line, "csv", "一次最多 5000 个时段")
@@ -63,6 +64,10 @@ def inspect(raw, state):
             values = {}
             for key in sorted((stations | {P, EM, Q}) & set(cols)):
                 raw_value = (row.get(key) or "").strip()
+                # Only a blank suffix of Q denotes future, unobserved time steps.
+                if key == Q and not raw_value:
+                    missing_q.append(line)
+                    continue
                 try:
                     v = float(raw_value)
                 except ValueError:
@@ -91,6 +96,14 @@ def inspect(raw, state):
                 result["obs"].append(values.get(Q))
     except csv.Error:
         flag(table.line_num, "csv", "CSV 格式错误")
+    if result["obs"] is not None:
+        last_observed = max((i for i, v in enumerate(result["obs"], 2) if v is not None), default=0)
+        if not last_observed:
+            result["obs"] = None
+        else:
+            for i in missing_q:
+                if i < last_observed:
+                    flag(i, Q, "实测序列中间缺测")
     if not result["time"]:
         flag(1, "csv", "没有时段记录")
     return result, issues

@@ -59,6 +59,15 @@ def valid_data(db, uid):
 class Catalog:
     def seed(self):
         with self.store.open(True) as db:
+            # Recheck previously quarantined batches once, without editing any forecast snapshot.
+            if not db.execute("SELECT 1 FROM metadata WHERE key='qc_partial_v1'").fetchone():
+                for old in db.execute("SELECT * FROM datasets WHERE issues!='[]'").fetchall():
+                    series, issues = inspect(old["raw"], json.loads(old["state"]))
+                    if not issues:
+                        db.execute("UPDATE datasets SET series=?,issues='[]' WHERE id=?",
+                                   (dump(series), old["id"]))
+                        audit(db, "system", "重新质控", old["id"], "末尾空白流量作为未来时段")
+                db.execute("INSERT INTO metadata VALUES('qc_partial_v1',?)", (now(),))
             for i, uid in enumerate((*TRAIN, HOLDOUT), 1):
                 if not db.execute(
                     "SELECT 1 FROM datasets WHERE id=?", (uid,)
@@ -142,7 +151,7 @@ class Catalog:
             return [
                 {**dict(r), "issues": json.loads(r["issues"])}
                 for r in db.execute(
-                    "SELECT id,name,created,n,issues FROM datasets ORDER BY rowid DESC"
+                    "SELECT id,name,created,n,issues,(SELECT count(*) FROM json_each(datasets.series,'$.obs') WHERE value IS NOT NULL) AS observed FROM datasets ORDER BY rowid DESC"
                 )
             ]
 
