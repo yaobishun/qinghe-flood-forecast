@@ -129,6 +129,8 @@ class Service(Catalog, Schemes):
                 raise HTTPException(409, "预报未完成或已签发")
             snap = json.loads(r["snapshot"])
             result = json.loads(r["result"])
+            if result.get("corrections") and "forecast_start" not in result:
+                raise HTTPException(409, "该记录采用旧版全场统计，请按新规则重新起报")
             doc = {
                 "id": fid,
                 "title": "青河流域洪水预报单（虚拟教学）",
@@ -187,10 +189,12 @@ class Service(Catalog, Schemes):
                 "误差(m3/s)",
                 "DC",
                 "RMSE(m3/s)",
+                "时段类型",
             ]
         )
         m = r["result"]["metrics"] or {}
         obs = r["snapshot"]["input"]["obs"]
+        start = len(r["result"].get("corrections", []))
         for i, v in enumerate(r["result"]["series"]):
             writer.writerow(
                 [
@@ -199,8 +203,9 @@ class Service(Catalog, Schemes):
                     v["Q"],
                     obs[i] if obs else None,
                     v["Q"] - obs[i] if obs else None,
-                    m.get("DC"),
-                    m.get("RMSE"),
+                    m.get("DC") if i >= start else None,
+                    m.get("RMSE") if i >= start else None,
+                    "预报期" if i >= start else "校正期",
                 ]
             )
         return "\ufeff" + f.getvalue()

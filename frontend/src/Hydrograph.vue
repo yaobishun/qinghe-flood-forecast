@@ -122,6 +122,14 @@ function render() {
           },
         })),
     };
+  if (p.result?.corrections?.length && p.result.forecast_start) {
+    const forecast = series.find((s) => s.name === "预报流量");
+    forecast.markLine.data.push({
+      xAxis: p.result.forecast_start,
+      label: { formatter: "预报开始", position: "insideEndBottom" },
+      lineStyle: { color: "#536681", type: "dotted" },
+    });
+  }
   const axis = {
     type: "category",
     data: d.time,

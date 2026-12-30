@@ -93,11 +93,21 @@ def compute(action, data):
     else:
         series, edits = simulate(event, data.params), []
     q = [r["Q"] for r in series]
-    metrics = evaluate(event, q) if data.obs and max(data.obs) > min(data.obs) else None
-    i = q.index(max(q))
+    # All public forecast statistics start strictly after the last assimilated sample.
+    start = data.correct_until
+    horizon = q[start:]
+    obs = data.obs[start:] if data.obs else None
+    metrics = None
+    if obs and max(obs) > min(obs):
+        validation = replace(event, time=dates[start:], obs=obs,
+                             rain=event.rain[start:], em=event.em[start:])
+        metrics = evaluate(validation, horizon)
+    i = start + horizon.index(max(horizon))
     return {
         "corrections": edits,
         "model": VERSION,
+        "forecast_start": data.time[start],
+        "forecast_count": len(horizon),
         "peak": q[i],
         "peak_time": data.time[i],
         "metrics": metrics,

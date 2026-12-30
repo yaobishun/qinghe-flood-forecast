@@ -714,6 +714,10 @@ async function notify() {
             按历史快照复算完成，最大流量差
             {{ fmt(result.replay_max_diff, 6) }} m³/s
           </div>
+          <div class="note" v-if="result?.corrections?.length">
+            <template v-if="result.forecast_start">预报从 {{ result.forecast_start }} 开始，共 {{ result.forecast_count }} 个时段。洪峰、阈值判别和精度只统计预报期。</template>
+            <template v-else>旧版全场统计，含校正期。请重新起报以查看未来洪峰。</template>
+          </div>
           <div class="stats">
             <article>
               <i><CloudRain /></i>
@@ -851,7 +855,7 @@ async function notify() {
               {{
                 result.corrections.length
               }}
-              个时段采用实测流量修正下一步河道出口初态。指标包含校正期，不能作为独立检验精度。
+              个时段用实测流量更新下一时段河道出口初态。
             </p>
             <div class="table">
               <table>
