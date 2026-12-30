@@ -1,4 +1,5 @@
 """Paged forecast queries. All filters are applied before LIMIT and OFFSET."""
+
 from fastapi import HTTPException
 
 SUMMARY = """SELECT f.id,dataset,scheme,version,source,purpose,actor,created,status,error,duration,
@@ -14,15 +15,27 @@ def pending_count(db):
     return db.execute("SELECT COUNT(*)" + JOIN + "WHERE " + PENDING).fetchone()[0]
 
 
-def history_page(store, page, size, q="", status="all", review=False,
-                 start=None, end=None, dataset=None, anchor=None):
+def history_page(
+    store,
+    page,
+    size,
+    q="",
+    status="all",
+    review=False,
+    start=None,
+    end=None,
+    dataset=None,
+    anchor=None,
+):
     if start and end and start > end:
         raise HTTPException(422, "开始日期应不晚于结束日期")
     with store.open() as db:
         db.execute("BEGIN")
         # Pin the newest row on page one so later inserts cannot shift subsequent pages.
         if anchor is None:
-            anchor = db.execute("SELECT COALESCE(MAX(rowid),0) FROM forecasts").fetchone()[0]
+            anchor = db.execute(
+                "SELECT COALESCE(MAX(rowid),0) FROM forecasts"
+            ).fetchone()[0]
         conditions = ["f.rowid<=?"]
         args = [anchor]
         if review:
@@ -43,8 +56,8 @@ def history_page(store, page, size, q="", status="all", review=False,
             conditions.append("f.created>=?")
             args.append(start.isoformat())
         if end:
-            conditions.append("f.created<=?")
-            args.append(end.isoformat()+"T23:59:59")
+            conditions.append("substr(f.created,1,10)<=?")
+            args.append(end.isoformat())
         if q.strip():
             conditions.append("""instr(lower(f.id || ' ' || f.dataset || ' ' ||
                 json_extract(f.snapshot,'$.name') || ' ' || json_extract(f.snapshot,'$.scheme.name')),
@@ -52,8 +65,15 @@ def history_page(store, page, size, q="", status="all", review=False,
             args.append(q.strip())
         scope = JOIN + "WHERE " + " AND ".join(conditions)
         total = db.execute("SELECT COUNT(*)" + scope, args).fetchone()[0]
-        page = min(page, max(1,(total + size - 1)//size))
-        items = db.execute(SUMMARY + scope + " ORDER BY f.rowid DESC LIMIT ? OFFSET ?",
-                           [*args, size, (page - 1) * size])
-        return {"items":[dict(row) for row in items], "total":total,
-                "page":page, "page_size":size, "anchor":anchor}
+        page = min(page, max(1, (total + size - 1) // size))
+        items = db.execute(
+            SUMMARY + scope + " ORDER BY f.rowid DESC LIMIT ? OFFSET ?",
+            [*args, size, (page - 1) * size],
+        )
+        return {
+            "items": [dict(row) for row in items],
+            "total": total,
+            "page": page,
+            "page_size": size,
+            "anchor": anchor,
+        }
