@@ -27,12 +27,38 @@ const btn = (s) => page.getByRole("button", { name: s, exact: true }).first();
 const text = (s) => page.getByText(s, { exact: true }).first();
 const click = async (s) => btn(s).click();
 async function checkWidth() {
-  assert.ok(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-    "页面出现横向溢出",
+  // Check the initial layout and the actual chart size once ResizeObserver has run.
+  const measure = () =>
+    page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+      overflow: [
+        ...document.querySelectorAll(
+          "main, .panel, .graph, .graph canvas, .members, .settings, .stats, .actions, .title",
+        ),
+      ]
+        .filter(
+          (el) => el.getBoundingClientRect().right > window.innerWidth + 1,
+        )
+        .map((el) => [el.tagName, el.className, el.clientWidth]),
+    }));
+  const before = await measure();
+  assert.ok(before.document <= before.viewport, JSON.stringify(before));
+  await page.waitForFunction(
+    () => {
+      const container = document.querySelector(".graph");
+      if (!container) return true;
+      const canvas = container.querySelector("canvas");
+      return (
+        canvas &&
+        Math.abs(parseFloat(canvas.style.width) - container.clientWidth) <= 1
+      );
+    },
+    null,
+    { timeout: 5000 },
   );
+  const after = await measure();
+  assert.ok(after.document <= after.viewport, JSON.stringify(after));
 }
 async function alerts() {
   return page.evaluate(async () => {

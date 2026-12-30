@@ -599,6 +599,11 @@ article strong {
 .chart {
   padding-bottom: 15px;
 }
+.graph > div:first-child,
+.graph canvas {
+  /* ECharts updates its pixel dimensions on the next resize observation. */
+  max-width: 100%;
+}
 .graph {
   min-height: 350px;
   height: 39vh;
@@ -869,7 +874,7 @@ pre {
 }
 @media (max-width: 808px) {
   .split {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .sidecards {
     display: grid;
