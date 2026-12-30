@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS forecasts(
  id TEXT PRIMARY KEY,dataset TEXT REFERENCES datasets(id),scheme INTEGER,version INTEGER,source TEXT REFERENCES forecasts(id),
  actor TEXT,created TEXT,status TEXT CHECK(status IN ('queued','running','done','failed')),
  snapshot TEXT NOT NULL,result TEXT,error TEXT,duration REAL,
+ purpose TEXT NOT NULL DEFAULT 'forecast' CHECK(purpose IN ('forecast','replay','retry')),
  FOREIGN KEY(scheme,version) REFERENCES versions(sid,version));
 CREATE INDEX IF NOT EXISTS queued_jobs ON forecasts(status,created);
 CREATE TABLE IF NOT EXISTS products(fid TEXT PRIMARY KEY REFERENCES forecasts(id),document TEXT);

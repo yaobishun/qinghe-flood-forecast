@@ -144,13 +144,13 @@ const statuses: Record<string, string> = {
 const records = computed(() =>
   jobs.value.filter(
     (j) =>
-      (page.value !== 4 || j.status === "done") &&
+      (page.value !== 4 || (j.status === "done" && j.purpose !== "replay")) &&
       (!query.value ||
         [j.name, j.id, j.scheme_name].join(" ").includes(query.value)) &&
       (filter.value === "all" ||
         (filter.value === "issued"
           ? j.issued
-          : !j.issued && filter.value === j.status)),
+          : !j.issued && filter.value === j.status && (j.status !== "done" || j.purpose !== "replay"))),
   ),
 );
 const fmt = (v: any, n = 2) => (v == null ? "—" : Number(v).toFixed(n));
@@ -538,10 +538,10 @@ async function notify() {
       >
         <component :is="icons[i]" />{{ p
         }}<span
-          v-if="i === 4 && jobs.some((j) => j.status === 'done' && !j.issued)"
+          v-if="i === 4 && jobs.some((j) => j.status === 'done' && !j.issued && j.purpose !== 'replay')"
           class="count"
           >{{
-            jobs.filter((j) => j.status === "done" && !j.issued).length
+            jobs.filter((j) => j.status === "done" && !j.issued && j.purpose !== "replay").length
           }}</span
         >
       </button>
@@ -678,7 +678,7 @@ async function notify() {
             <div>
               <b>{{ entry.snapshot.name }}</b>
               <span class="tag" :class="{ green: entry.issued }">{{
-                entry.issued ? "已签发" : "待复核"
+                entry.issued ? "已签发" : entry.purpose === "replay" ? "历史回放" : "待复核"
               }}</span>
               <p>
                 {{ entry.snapshot.scheme.name }} v{{ entry.version }}　·　{{
@@ -699,7 +699,7 @@ async function notify() {
                 <FileCheck2 />下载产品
               </button>
               <button
-                v-else-if="role === 'chief'"
+                v-else-if="role === 'chief' && entry.purpose !== 'replay'"
                 class="primary"
                 @click="
                   comment = '';
@@ -710,6 +710,7 @@ async function notify() {
               </button>
             </div>
           </div>
+          <div v-if="entry?.purpose === 'replay'" class="note">历史回放仅供复盘，不发送洪水预警，也不进入签发流程。</div>
           <div v-if="result?.replay_max_diff != null" class="note">
             按历史快照复算完成，最大流量差
             {{ fmt(result.replay_max_diff, 6) }} m³/s
@@ -975,7 +976,7 @@ async function notify() {
                     {{ j.name
                     }}<small
                       >{{ j.id.slice(0, 8) }}
-                      {{ j.source ? "· 回放" : "" }}</small
+                      {{ j.purpose === "replay" ? "· 回放" : j.purpose === "retry" ? "· 重试" : "" }}</small
                     >
                   </td>
                   <td>{{ stamp(j.created) }}</td>
@@ -992,7 +993,7 @@ async function notify() {
                             ? 'danger'
                             : ''
                       "
-                      >{{ j.issued ? "已签发" : statuses[j.status] }}</span
+                      >{{ j.issued ? "已签发" : j.purpose === "replay" && j.status === "done" ? "已回放" : statuses[j.status] }}</span
                     >
                   </td>
                   <td>

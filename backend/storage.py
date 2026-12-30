@@ -50,6 +50,13 @@ class Store:
                 Path(__file__).with_name("schema.sql").read_text(encoding="utf-8")
             )
 
+            # Older runs used source for both replay and retry. Treat them as read-only.
+            db.execute("BEGIN IMMEDIATE")
+            fields = {row["name"] for row in db.execute("PRAGMA table_info(forecasts)")}
+            if "purpose" not in fields:
+                db.execute("ALTER TABLE forecasts ADD COLUMN purpose TEXT NOT NULL DEFAULT 'forecast' CHECK(purpose IN ('forecast','replay','retry'))")
+                db.execute("UPDATE forecasts SET purpose='replay' WHERE source IS NOT NULL")
+
     @contextmanager
     def open(self, write=False):
         db = sqlite3.connect(self.path, timeout=8)

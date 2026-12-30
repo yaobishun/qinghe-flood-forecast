@@ -17,12 +17,12 @@ from .schemes import Schemes, freeze, version
 from .storage import Store, audit, digest, dump, notify, now, one
 
 
-def enqueue(db, user, snap, source=None):
+def enqueue(db, user, snap, source=None, purpose="forecast"):
     uid = uuid.uuid4().hex
     cfg = snap["scheme"]
     db.execute(
-        """INSERT INTO forecasts(id,dataset,scheme,version,source,actor,created,status,snapshot)
-      VALUES(?,?,?,?,?,?,?,'queued',?)""",
+        """INSERT INTO forecasts(id,dataset,scheme,version,source,actor,created,status,snapshot,purpose)
+      VALUES(?,?,?,?,?,?,?,'queued',?,?)""",
         (
             uid,
             snap["dataset"],
@@ -32,12 +32,13 @@ def enqueue(db, user, snap, source=None):
             user["username"],
             now(),
             dump(snap),
+            purpose,
         ),
     )
     audit(
         db,
         user["username"],
-        "快照回放" if source else "发起预报",
+        {"replay": "快照回放", "retry": "失败重试", "forecast": "发起预报"}[purpose],
         uid,
         source or snap["name"],
     )
@@ -84,10 +85,11 @@ class Service(Catalog, Schemes):
         allow(user, "forecaster", "chief")
 
         def run(db):
-            row = one(db, "SELECT snapshot,status FROM forecasts WHERE id=?", fid)
+            row = one(db, "SELECT snapshot,status,purpose FROM forecasts WHERE id=?", fid)
             if row["status"] not in ("done", "failed"):
                 raise HTTPException(409, "原任务尚未结束")
-            return enqueue(db, user, json.loads(row["snapshot"]), fid)
+            retry = row["status"] == "failed" and row["purpose"] != "replay"
+            return enqueue(db, user, json.loads(row["snapshot"]), fid, "retry" if retry else "replay")
 
         return self.store.write(user, key, "replay", fid, run)
 
@@ -96,7 +98,7 @@ class Service(Catalog, Schemes):
             return [
                 dict(r)
                 for r in db.execute(
-                    """SELECT f.id,dataset,scheme,version,source,actor,created,status,error,duration,
+                    """SELECT f.id,dataset,scheme,version,source,purpose,actor,created,status,error,duration,
                 json_extract(snapshot,'$.name') AS name,json_extract(snapshot,'$.scheme.name') AS scheme_name,
                 json_extract(result,'$.peak') AS peak,json_extract(result,'$.metrics.DC') AS dc,
                 json_extract(result,'$.metrics.RMSE') AS rmse, p.fid IS NOT NULL AS issued
@@ -122,6 +124,8 @@ class Service(Catalog, Schemes):
 
         def run(db):
             r = one(db, "SELECT * FROM forecasts WHERE id=?", fid)
+            if r["purpose"] == "replay":
+                raise HTTPException(409, "历史回放仅供复盘，不可签发")
             if (
                 r["status"] != "done"
                 or db.execute("SELECT * FROM products WHERE fid=?", (fid,)).fetchone()
@@ -265,7 +269,8 @@ class Service(Catalog, Schemes):
             )
             audit(db, "system", "计算完成" if body else "计算失败", uid, error or "")
             if body:
-                warn(db, uid, snap, result)
+                if row["purpose"] != "replay":
+                    warn(db, uid, snap, result)
                 if result.get("corrections"):
                     audit(
                         db,
