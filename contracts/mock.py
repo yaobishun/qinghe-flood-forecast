@@ -17,6 +17,9 @@ class Fixture:
     def identify(self, token):
         return {"username": "fixture", "role": "forecaster"}
 
+    def history(self, page, size, *_):
+        return {"items": [], "page": 1, "page_size": size, "total": 0, "anchor": 0}
+
     def submit(self, user, key, data):
         return {"id": "demo", "status": "queued"}
 

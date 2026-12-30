@@ -12,6 +12,7 @@ from qinghe.data import AREA, DT, RANGES, THRESHOLDS
 
 from .catalog import SYSTEM, Catalog, allow
 from .extensions import expand, options, warn
+from .history import history_page, pending_count
 from .quality import SETTINGS
 from .schemes import Schemes, freeze, version
 from .storage import Store, audit, digest, dump, notify, now, one
@@ -105,19 +106,11 @@ class Service(Catalog, Schemes):
 
         return self.store.write(user, key, "replay", fid, run)
 
+    def history(self, *args):
+        return history_page(self.store, *args)
+
     def forecasts(self, limit):
-        with self.store.open() as db:
-            return [
-                dict(r)
-                for r in db.execute(
-                    """SELECT f.id,dataset,scheme,version,source,purpose,actor,created,status,error,duration,
-                json_extract(snapshot,'$.name') AS name,json_extract(snapshot,'$.scheme.name') AS scheme_name,
-                json_extract(result,'$.peak') AS peak,json_extract(result,'$.metrics.DC') AS dc,
-                json_extract(result,'$.metrics.RMSE') AS rmse, p.fid IS NOT NULL AS issued
-                FROM forecasts f LEFT JOIN products p ON f.id=p.fid ORDER BY f.rowid DESC LIMIT ?""",
-                    (limit,),
-                )
-            ]
+        return self.history(1, limit)["items"]
 
     def detail(self, fid):
         with self.store.open() as db:
@@ -320,6 +313,7 @@ class Service(Catalog, Schemes):
 
     def monitor(self):
         with self.store.open() as db:
+            pending = pending_count(db)
             summary = [
                 dict(r)
                 for r in db.execute("""SELECT substr(created,1,10) AS day,count(*) AS total,
@@ -333,4 +327,4 @@ class Service(Catalog, Schemes):
             state = self.client.http.get("/health", timeout=2).raise_for_status().json()
         except Exception:
             state = {"status": "offline"}
-        return {"model": state, "daily": summary, "patrol": last[0] if last else None}
+        return {"pending": pending, "model": state, "daily": summary, "patrol": last[0] if last else None}

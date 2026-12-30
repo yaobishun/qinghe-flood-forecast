@@ -1,5 +1,6 @@
 """HTTP contracts shared by the working server and the fixture server."""
 
+from datetime import date
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
@@ -48,6 +49,14 @@ class Forecast(Input):
     version: int | None = Field(None, ge=1, description="预期方案版本，已切换则返回 409")
     require_active: bool = Field(False, description="起报时确认所选方案仍是默认方案")
     dataset: str | None = None
+
+
+class HistoryPage(BaseModel):
+    items: list[dict]
+    page: int
+    page_size: int
+    total: int
+    anchor: int
 
 
 class Review(Input):
@@ -172,6 +181,22 @@ def business(ops, lifespan=None):
     def forecast(data: Forecast, user: User, key: Key) -> Receipt:
         """返回任务编号，轮询 GET /forecasts/{fid} 获取计算结果。"""
         return ops.submit(user, key, data)
+
+    @app.get(PREFIX + "/forecasts/page")
+    def history(
+        user: User,
+        page: int = Query(1, ge=1),
+        page_size: int = Query(10, ge=1, le=100),
+        q: str = Query("", max_length=100),
+        status: Literal["all","pending","issued","failed","queued","running","done","replay"]="all",
+        review: bool=False,
+        start: date | None=None,
+        end: date | None=None,
+        dataset: str | None=None,
+        anchor: int | None=Query(None, ge=0, le=9223372036854775807),
+    ) -> HistoryPage:
+        """过滤后分页。连续翻页传入首页的 anchor，避免新增记录挤动已读页面。"""
+        return ops.history(page,page_size,q,status,review,start,end,dataset,anchor)
 
     @app.get(PREFIX + "/forecasts/{fid}")
     def inspect_forecast(fid: str, user: User) -> dict:

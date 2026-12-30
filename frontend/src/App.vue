@@ -11,7 +11,6 @@ import {
   Activity,
   ArrowRight,
   ArrowLeft,
-  ArrowUpRight,
   Bell,
   ChevronRight,
   ClipboardCheck,
@@ -37,6 +36,7 @@ import {
   Waves,
   X,
 } from "lucide-vue-next";
+import RecordBrowser from "./RecordBrowser.vue"
 import { ElMessage } from "element-plus";
 const Hydrograph = defineAsyncComponent(() => import("./Hydrograph.vue"));
 function toast(
@@ -76,7 +76,11 @@ const token = ref(sessionStorage.getItem("token") || ""),
   password = ref("");
 const datasets = ref<Row[]>([]),
   schemes = ref<Row[]>([]),
-  jobs = ref<Row[]>([]),
+  peers = ref<Row[]>([]),
+  pulse = ref(0),
+  refreshIndex = ref(0),
+  peerAnchor = ref<number>(),
+  peerTotal = ref(0),
   alerts = ref<Row[]>([]),
   logs = ref<Row[]>([]);
 const overview = ref<Row>({}),
@@ -87,9 +91,7 @@ const overview = ref<Row>({}),
 const dataset = ref(""),
   sid = ref(1),
   mode = ref("plain"),
-  cut = ref(8),
-  query = ref(""),
-  filter = ref("all");
+  cut = ref(8);
 const name = ref(""),
   raw = ref(""),
   state = ref(""),
@@ -137,24 +139,6 @@ const level = computed(() =>
 const metrics = computed(() => result.value?.metrics);
 const candidates = computed(() =>
   datasets.value.filter((d) => !d.issues.length),
-);
-const statuses: Record<string, string> = {
-  failed: "失败",
-  queued: "排队中",
-  running: "计算中",
-  done: "待复核",
-};
-const records = computed(() =>
-  jobs.value.filter(
-    (j) =>
-      (page.value !== 4 || (j.status === "done" && j.purpose !== "replay")) &&
-      (!query.value ||
-        [j.name, j.id, j.scheme_name].join(" ").includes(query.value)) &&
-      (filter.value === "all" ||
-        (filter.value === "issued"
-          ? j.issued
-          : !j.issued && filter.value === j.status && (j.status !== "done" || j.purpose !== "replay"))),
-  ),
 );
 const fmt = (v: any, n = 2) => (v == null ? "—" : Number(v).toFixed(n));
 const stamp = (s?: string) => s?.slice(0, 19).replace("T", " ") || "—";
@@ -215,8 +199,6 @@ function clear() {
   alerts.value = [];
   page.value = 0;
   mode.value = "plain";
-  filter.value = "all";
-  query.value = "";
 }
 async function logout() {
   try {
@@ -242,7 +224,6 @@ async function refresh() {
       "overview",
       "datasets",
       "schemes",
-      "forecasts",
       "alerts",
       "monitor",
       "audits",
@@ -252,11 +233,11 @@ async function refresh() {
     overview.value,
     datasets.value,
     schemes.value,
-    jobs.value,
     alerts.value,
     monitor.value,
     logs.value,
   ] = rows;
+  refreshIndex.value++;
 }
 async function start() {
   await refresh();
@@ -275,12 +256,8 @@ async function tick() {
         new Notification("青河值班消息", { body: a[0].message });
     }
     alerts.value = a;
-    const [m, j] = await Promise.all([
-      request("monitor"),
-      request("forecasts"),
-    ]);
-    monitor.value = m;
-    jobs.value = j;
+    monitor.value = await request("monitor");
+    pulse.value++;
     if (page.value === 5) logs.value = await request("audits");
   } catch {
     monitor.value = { ...monitor.value, model: { status: "offline" } };
@@ -297,8 +274,6 @@ function go(i: number) {
   page.value = i;
   modal.value = "";
   drawer.value = false;
-  query.value = "";
-  filter.value = "all";
 }
 async function choose(id: string) {
   const b = await request("datasets/" + id);
@@ -324,6 +299,9 @@ async function show(id: string) {
   await choose(d.dataset);
   entry.value = d;
   compare.value = undefined;
+  peers.value = [];
+  peerAnchor.value = undefined;
+  await loadPeers();
   sid.value = schemes.value.some((s) => s.id === d.scheme)
     ? d.scheme
     : overview.value.active.scheme;
@@ -462,6 +440,15 @@ async function change(s: Row, v?: number) {
   await switchScheme();
   toast("方案已更新");
 }
+async function loadPeers() {
+  if(!entry.value) return
+  const p = new URLSearchParams({dataset:entry.value.dataset,status:'done',page_size:'25',page:String(1+Math.floor(peers.value.length/25))})
+  if(peerAnchor.value!=null)p.set('anchor',String(peerAnchor.value))
+  const data = await request('forecasts/page?'+p)
+  peerTotal.value=data.total
+  peerAnchor.value=data.anchor
+  peers.value.push(...data.items)
+}
 async function compareRun(id: string) {
   compare.value = id ? (await request("forecasts/" + id)).result : undefined;
 }
@@ -557,11 +544,9 @@ async function notify() {
       >
         <component :is="icons[i]" />{{ p
         }}<span
-          v-if="i === 4 && jobs.some((j) => j.status === 'done' && !j.issued && j.purpose !== 'replay')"
+          v-if="i === 4 && monitor.pending"
           class="count"
-          >{{
-            jobs.filter((j) => j.status === "done" && !j.issued && j.purpose !== "replay").length
-          }}</span
+          >{{ monitor.pending }}</span
         >
       </button>
       <div class="sidebottom">
@@ -795,7 +780,7 @@ async function notify() {
                 >
                   <option value="">不叠加其他预报</option>
                   <option
-                    v-for="j in jobs.filter(
+                    v-for="j in peers.filter(
                       (j) =>
                         j.dataset === dataset &&
                         j.status === 'done' &&
@@ -807,6 +792,7 @@ async function notify() {
                     {{ stamp(j.created) }} · v{{ j.version }}
                   </option>
                 </select>
+                <button v-if="peers.length < peerTotal" class="link" @click="act(loadPeers)">更多记录</button>
               </div>
             </section>
             <div class="sidecards">
@@ -959,76 +945,7 @@ async function notify() {
             </table>
           </div>
         </section>
-        <section v-if="page === 2 || page === 4" class="panel">
-          <div class="line">
-            <h3>
-              {{ page === 4 ? "复核清单" : "历史预报" }} · {{ records.length }}
-            </h3>
-            <div class="actions">
-              <input
-                v-model="query"
-                placeholder="搜索场次、方案或编号"
-              /><select v-model="filter">
-                <option value="all">全部状态</option>
-                <option value="done">待复核</option>
-                <option value="issued">已签发</option>
-                <option v-if="page === 2" value="failed">失败</option>
-              </select>
-            </div>
-          </div>
-          <p v-if="page === 4">
-            打开记录核对过程线和误差，值班长可填写意见并签发。签发后才可下载预报产品。
-          </p>
-          <div class="table">
-            <table>
-              <thead>
-                <tr>
-                  <th>预报批次</th>
-                  <th>起报时间</th>
-                  <th>方案版本</th>
-                  <th>洪峰 (m³/s)</th>
-                  <th>DC</th>
-                  <th>状态</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="j in records" :key="j.id">
-                  <td>
-                    {{ j.name
-                    }}<small
-                      >{{ j.id.slice(0, 8) }}
-                      {{ j.purpose === "replay" ? "· 回放" : j.purpose === "retry" ? "· 重试" : "" }}</small
-                    >
-                  </td>
-                  <td>{{ stamp(j.created) }}</td>
-                  <td>{{ j.scheme_name }} v{{ j.version }}</td>
-                  <td>{{ fmt(j.peak) }}</td>
-                  <td>{{ fmt(j.dc, 4) }}</td>
-                  <td>
-                    <span
-                      class="tag"
-                      :class="
-                        j.issued
-                          ? 'green'
-                          : j.status === 'failed'
-                            ? 'danger'
-                            : ''
-                      "
-                      >{{ j.issued ? "已签发" : j.purpose === "replay" && j.status === "done" ? "已回放" : statuses[j.status] }}</span
-                    >
-                  </td>
-                  <td>
-                    <button class="link" @click="act(() => show(j.id))">
-                      查看 <ArrowUpRight />
-                    </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div v-if="!records.length" class="empty">暂无符合条件的预报记录</div>
-        </section>
+        <RecordBrowser v-if="page===2 || page===4" :key="page" :review="page===4" :request="request" :pulse="pulse" :reset="refreshIndex" @open="(id: string) => act(()=>show(id))" />
         <template v-if="page === 3">
           <div class="note" v-if="role !== 'admin'">
             仅管理员可新增、归档和切换方案。启用旧版本即可回滚。

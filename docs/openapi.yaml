@@ -502,6 +502,115 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/forecasts/page:
+    get:
+      summary: History
+      description: 过滤后分页。连续翻页传入首页的 anchor，避免新增记录挤动已读页面。
+      operationId: history_api_v1_forecasts_page_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+          title: Page
+      - name: page_size
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 10
+          title: Page Size
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+          default: ''
+          title: Q
+      - name: status
+        in: query
+        required: false
+        schema:
+          enum:
+          - all
+          - pending
+          - issued
+          - failed
+          - queued
+          - running
+          - done
+          - replay
+          type: string
+          default: all
+          title: Status
+      - name: review
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Review
+      - name: start
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Start
+      - name: end
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: End
+      - name: dataset
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Dataset
+      - name: anchor
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            maximum: 9223372036854775807
+            minimum: 0
+          - type: 'null'
+          title: Anchor
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryPage'
+        '409':
+          description: 状态冲突或重复键对应不同内容
+        '403':
+          description: 角色无权执行此操作
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/forecasts/{fid}:
     get:
       summary: Inspect Forecast
@@ -914,6 +1023,34 @@ components:
           title: Detail
       type: object
       title: HTTPValidationError
+    HistoryPage:
+      properties:
+        items:
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+          title: Items
+        page:
+          type: integer
+          title: Page
+        page_size:
+          type: integer
+          title: Page Size
+        total:
+          type: integer
+          title: Total
+        anchor:
+          type: integer
+          title: Anchor
+      type: object
+      required:
+      - items
+      - page
+      - page_size
+      - total
+      - anchor
+      title: HistoryPage
     Login:
       properties:
         username:
