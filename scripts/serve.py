@@ -1,13 +1,14 @@
 """Launch the two services for local development or an isolated end-to-end check."""
 
 from pathlib import Path
-import os, sys, subprocess, time, tempfile
+import os, sys, subprocess, time, tempfile, shutil
 from contextlib import ExitStack
 
 import httpx
 
 root = Path(__file__).resolve().parents[1]
-check = "--test" in sys.argv
+browser = "--browser" in sys.argv
+check = "--test" in sys.argv or browser
 ports = (18101, 18080) if check else (8101, 8765)
 
 
@@ -65,6 +66,14 @@ if __name__ == "__main__":
             subprocess.run(
                 [sys.executable, "scripts/smoke.py"], env=env, cwd=root, check=True
             )
+            if browser:
+                npm = shutil.which("npm.cmd" if os.name == "nt" else "npm")
+                if not npm:
+                    raise RuntimeError("浏览器验证需要 Node.js 和 npm")
+                subprocess.run(
+                    [npm, "--prefix", "frontend", "run", "smoke"],
+                    env=env, cwd=root, check=True
+                )
         else:
             print(env["QH_URL"] + "/docs")
             try:

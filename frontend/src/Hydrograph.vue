@@ -38,7 +38,7 @@ function render() {
       name: "面雨量",
       type: "bar",
       data: d.rain,
-      itemStyle: { color: "#86b6ef", borderRadius: [0, 0, 2, 2] },
+      itemStyle: { color: "#69afc6", borderRadius: [0, 0, 2, 2] },
       barMaxWidth: 13,
     },
   ];
@@ -65,10 +65,10 @@ function render() {
       line(
         "P05–P95",
         e.p95.map((v: number, i: number) => v - e.p05[i]),
-        "#93ceff",
+        "#65b4a1",
         {
           stack: "band",
-          areaStyle: { color: "rgba(92,170,248,.28)" },
+          areaStyle: { color: "rgba(47,177,148,.26)" },
           lineStyle: { opacity: 0 },
           tooltip: { show: false },
         },
@@ -78,25 +78,25 @@ function render() {
       line(
         "中位值",
         e.p50.map((v: number) => +v.toFixed(2)),
-        "#9a63e1",
+        "#715695",
       ),
     );
   }
   if (q)
     series.push(
-      line("预报流量", q, "#1d69df", {
+      line("预报流量", q, "#00766f", {
         areaStyle: {
           color: new graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: "#3687f93d" },
-            { offset: 1, color: "#3687f900" },
+            { offset: 0, color: "#09ac893d" },
+            { offset: 1, color: "#09ac8900" },
           ]),
         },
       }),
     );
   if (d.obs)
     series.push(
-      line("实测流量", d.obs, "#00a690", {
-        lineStyle: { width: 2, color: "#00a690", type: q ? "dashed" : "solid" },
+      line("实测流量", d.obs, "#c76b28", {
+        lineStyle: { width: 2, color: "#c76b28", type: q ? "dashed" : "solid" },
       }),
     );
   if (p.other)
@@ -104,11 +104,13 @@ function render() {
       line(
         "对比预报",
         p.other.series.map((v: any) => +v.Q.toFixed(2)),
-        "#9b67dd",
+        "#3462bb",
       ),
     );
-  if (series[1])
-    series[1].markLine = {
+  const forecast = series.find((s) => s.name === "预报流量");
+  const target = forecast ?? series.find((s) => s.name === "实测流量");
+  if (target)
+    target.markLine = {
       symbol: "none",
       silent: true,
       data: p.limits
@@ -123,13 +125,13 @@ function render() {
         })),
     };
   if (p.result?.forecast_count < d.time.length && p.result.forecast_start) {
-    const forecast = series.find((s) => s.name === "预报流量");
     forecast.markLine.data.push({
       xAxis: p.result.forecast_start,
       label: { formatter: "预报开始", position: "insideEndBottom" },
-      lineStyle: { color: "#536681", type: "dotted" },
+      lineStyle: { color: "#476660", type: "dotted" },
     });
   }
+  const narrow = (el.value?.clientWidth ?? 0) < 500;
   const axis = {
     type: "category",
     data: d.time,
@@ -137,7 +139,7 @@ function render() {
     axisLine: { show: false },
     boundaryGap: true,
     axisLabel: {
-      color: "#71829a",
+      color: "#587370",
       hideOverlap: true,
       formatter: (s: string) => s.slice(5, 10) + " " + s.slice(11, 13) + "时",
     },
@@ -145,20 +147,30 @@ function render() {
   const y = {
     type: "value",
     nameLocation: "end",
-    nameTextStyle: { color: "#74869f" },
-    axisLabel: { color: "#74869f" },
-    splitLine: { lineStyle: { color: "#e9eff6", type: "dashed" } },
+    nameTextStyle: { color: "#587370" },
+    axisLabel: { color: "#587370" },
+    splitLine: { lineStyle: { color: "#deebe6", type: "dashed" } },
   };
   chart.setOption(
     {
       animationDuration: 360,
       grid: [
-        { top: 52, left: 59, right: 22, height: 58 },
-        { top: 151, left: 59, right: 22, bottom: 62 },
+        {
+          top: narrow ? 84 : 52,
+          left: narrow ? 46 : 59,
+          right: 18,
+          height: narrow ? 45 : 58,
+        },
+        {
+          top: narrow ? 172 : 151,
+          left: narrow ? 46 : 59,
+          right: 18,
+          bottom: 62,
+        },
       ],
       tooltip: {
         trigger: "axis",
-        backgroundColor: "#102944",
+        backgroundColor: "#0b3537",
         borderWidth: 0,
         textStyle: { color: "#fff", fontSize: 12 },
         confine: true,
@@ -167,9 +179,11 @@ function render() {
       legend: {
         top: 0,
         right: 6,
+        left: narrow ? 6 : undefined,
+        itemGap: narrow ? 7 : 12,
         itemWidth: 15,
         itemHeight: 8,
-        textStyle: { color: "#536681" },
+        textStyle: { color: "#476660" },
         data: series.map((s) => s.name).filter((n) => n !== "下界"),
       },
       dataZoom: [
@@ -179,8 +193,8 @@ function render() {
           height: 16,
           bottom: 6,
           borderColor: "transparent",
-          backgroundColor: "#f2f6fb",
-          fillerColor: "#bad8fc70",
+          backgroundColor: "#eff5f1",
+          fillerColor: "#85cabb70",
           showDetail: false,
           brushSelect: false,
         },
@@ -206,7 +220,15 @@ function render() {
 }
 onMounted(() => {
   chart = init(el.value!);
-  observer = new ResizeObserver(() => chart.resize());
+  let narrow = el.value!.clientWidth < 500;
+  observer = new ResizeObserver(() => {
+    chart.resize();
+    const next = el.value!.clientWidth < 500;
+    if (next !== narrow) {
+      narrow = next;
+      render();
+    }
+  });
   observer.observe(el.value!);
   render();
 });

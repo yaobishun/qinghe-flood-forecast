@@ -3,13 +3,13 @@
 }
 :root {
   font-family: Inter, "Segoe UI", "Microsoft YaHei", sans-serif;
-  color: #182d48;
-  background: #f3f6fa;
+  color: #153634;
+  background: #f1f5f2;
   font-size: 14px;
   font-synthesis: none;
-  --blue: #1767dc;
-  --muted: #647891;
-  --line: #e2e9f2;
+  --accent: #096e65;
+  --muted: #58716f;
+  --line: #dbe7e1;
 }
 h1,
 h2,
@@ -42,7 +42,7 @@ button,
 input,
 textarea,
 select {
-  border: 1px solid #d9e2ee;
+  border: 1px solid #cfdfd9;
   color: inherit;
   background: white;
   font: inherit;
@@ -55,7 +55,7 @@ input,
 textarea,
 select {
   max-width: 100%;
-  outline-color: var(--blue);
+  outline-color: var(--accent);
 }
 button,
 select {
@@ -70,9 +70,9 @@ button {
   transition: 0.18s;
 }
 button:hover {
-  background: #eff6ff;
-  color: var(--blue);
-  border-color: #adccf3;
+  background: #edf8f3;
+  color: var(--accent);
+  border-color: #82b9ad;
 }
 button:disabled {
   cursor: not-allowed;
@@ -85,14 +85,14 @@ svg.lucide {
   flex-shrink: 0;
 }
 .primary {
-  background: var(--blue);
+  background: var(--accent);
   color: white;
   border-color: transparent;
   padding: 9px 19px;
-  box-shadow: 0 3px 7px #1767dc21;
+  box-shadow: 0 3px 7px #096e6521;
 }
 .primary:hover {
-  background: #0958c6;
+  background: #055a53;
   color: white;
 }
 .big {
@@ -105,12 +105,12 @@ label {
   display: flex;
   flex-direction: column;
   gap: 7px;
-  color: #52657c;
+  color: #466660;
   font-size: 13px;
 }
 label input,
 label select {
-  color: #183353;
+  color: #1f423f;
   font-size: 14px;
   width: 100%;
   height: 40px;
@@ -120,7 +120,7 @@ form label {
 }
 .tabs {
   display: flex;
-  background: #f0f4fa;
+  background: #edf4f0;
   padding: 4px;
   border-radius: 9px;
   margin: 28px 0;
@@ -129,12 +129,12 @@ form label {
   flex: 1;
   border: none;
   background: none;
-  color: #57708e;
+  color: #456761;
 }
 .tabs .on {
   background: white;
-  color: var(--blue);
-  box-shadow: 0 2px 8px #183f701a;
+  color: var(--accent);
+  box-shadow: 0 2px 8px #1437301a;
 }
 .login {
   display: grid;
@@ -143,54 +143,66 @@ form label {
   min-height: 100vh;
 }
 .hero {
-  background:
-    radial-gradient(ellipse at 85% 85%, #198dba 0, transparent 45%),
-    linear-gradient(136deg, #061f46, #084b9e 67%, #167fbd);
   position: relative;
-  color: white;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  padding: 8vh 7vw;
+  color: #0c4542;
+  padding: clamp(38px, 7vh, 90px) 6vw;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 640px;
+  background: #e2f1eb;
 }
-.hero > * {
-  z-index: 1;
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("/qinghe-valley.svg") center bottom / 100% auto no-repeat;
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(0deg, #082f37b0, transparent 12%),
+    linear-gradient(138deg, #e2f1eb 15%, transparent 58%);
+}
+.hero .brand {
+  color: #124e49;
+}
+.hero-copy {
+  margin: clamp(44px, 9vh, 120px) 0 10vh;
 }
 .hero p {
-  color: #ceeaff;
+  color: #365f59;
   font-size: 15px;
   letter-spacing: 1.5px;
 }
 .hero h1 {
-  font-size: clamp(42px, 4.5vw, 77px);
-  line-height: 1.25;
-  margin: 15px 0 24px;
-  letter-spacing: 4px;
+  font-family: "STZhongsong", "Songti SC", "SimSun", serif;
+  font-size: clamp(44px, 4.4vw, 75px);
+  font-weight: 700;
+  line-height: 1.26;
+  margin: 16px 0 20px;
+  letter-spacing: 5px;
 }
 .hero .en {
   font-size: 12px;
-  font-weight: 600;
-  color: #83d9ff;
+  font-weight: 650;
+  color: #226d65;
   letter-spacing: 2.5px;
-}
-.hero .river {
-  position: absolute;
-  z-index: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  color: #6edff88c;
-  pointer-events: none;
-}
-.river svg {
-  width: 100%;
-  display: block;
 }
 .footnote {
   font-size: 12px;
+  margin-top: auto;
   letter-spacing: 1.3px;
-  color: #d6ecff;
+  color: #e7faf4;
+  width: fit-content;
+  background: #143c3dac;
+  padding: 7px 12px;
+  border-radius: 6px;
 }
 .signin {
   width: min(370px, 80%);
@@ -208,13 +220,12 @@ form label {
   text-align: center;
 }
 .loginIcon,
-.brand i,
 .stats i,
 .avatar {
   display: inline-grid;
   place-items: center;
-  background: #e9f2ff;
-  color: var(--blue);
+  background: #e0f3ee;
+  color: var(--accent);
   border-radius: 10px;
   width: 42px;
   height: 42px;
@@ -222,10 +233,9 @@ form label {
 .loginIcon {
   margin-bottom: 20px;
 }
-.loginIcon svg,
-.brand i svg {
-  width: 26px;
-  height: 26px;
+.brand img {
+  width: 42px;
+  height: 42px;
 }
 .shell {
   display: grid;
@@ -233,7 +243,9 @@ form label {
   min-height: 100vh;
 }
 aside {
-  background: linear-gradient(178deg, #112c50 5%, #0d2342 90%);
+  background: linear-gradient(172deg, #103f42 5%, #0b3034 90%);
+  overflow-y: auto;
+  isolation: isolate;
   padding: 24px 15px;
   position: sticky;
   top: 0;
@@ -241,7 +253,7 @@ aside {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  color: #b7cae3;
+  color: #b7d4cf;
 }
 .brand {
   display: flex;
@@ -252,9 +264,16 @@ aside {
   color: white;
   letter-spacing: 1.15px;
 }
-.brand i {
-  background: linear-gradient(150deg, #39bedf, #1971e6);
-  color: white;
+aside::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 42%;
+  background: url("/qinghe-valley.svg") 68% bottom/auto 100% no-repeat;
+  opacity: 0.16;
+  mask-image: linear-gradient(transparent, black 65%, transparent);
+  z-index: -1;
+  pointer-events: none;
 }
 aside .brand {
   padding-left: 8px;
@@ -262,11 +281,11 @@ aside .brand {
 .brand small {
   font-size: 9px;
   letter-spacing: 1.6px;
-  color: #99b8da;
+  color: #9cc4ba;
   line-height: 1.4;
 }
 .section {
-  color: #819ab9;
+  color: #8fbbb1;
   font-size: 12px;
   margin: 34px 0 8px 15px;
   letter-spacing: 2px;
@@ -285,8 +304,10 @@ aside button:hover {
   background: #ffffff14;
 }
 aside .active {
-  color: white;
-  background: var(--blue);
+  color: #fff;
+  font-weight: 600;
+  background: #147569;
+  box-shadow: inset 3px 0 #efc077;
 }
 aside svg.lucide {
   width: 19px;
@@ -294,7 +315,7 @@ aside svg.lucide {
 }
 .count {
   margin-left: auto;
-  color: #eaf4ff;
+  color: #edfffb;
   border-radius: 6px;
   padding: 1px 6px;
   background: #ffffff24;
@@ -328,7 +349,7 @@ aside svg.lucide {
 }
 .sidebottom small {
   margin-top: 9px;
-  color: #8ea8c8;
+  color: #a0c7bd;
 }
 main {
   min-width: 0;
@@ -354,7 +375,7 @@ header {
   color: var(--muted);
 }
 .crumb strong {
-  color: #1c3554;
+  color: #144940;
   font-weight: 500;
 }
 .spacer {
@@ -369,7 +390,7 @@ header {
   color: var(--muted);
 }
 .link {
-  color: var(--blue);
+  color: var(--accent);
   font-size: 13px;
 }
 .avatar {
@@ -394,7 +415,7 @@ header {
 .workspace {
   max-width: 1680px;
   margin: auto;
-  padding: 26px 30px 10px;
+  padding: 19px 26px 10px;
 }
 .title,
 .line,
@@ -403,8 +424,63 @@ header {
   justify-content: space-between;
 }
 .title {
-  margin-bottom: 22px;
+  margin-bottom: 16px;
+  position: relative;
+  isolation: isolate;
+  padding: 16px 22px;
+  min-height: 94px;
+  background: #e0eee7;
+  border-radius: 14px;
+  overflow: hidden;
 }
+.title p {
+  color: #36635b;
+}
+.panorama {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(
+      90deg,
+      #e0eee7 20%,
+      #e0eee7e8 26%,
+      transparent 44%,
+      transparent 60%,
+      #e0eee7 81%
+    ),
+    url("/qinghe-valley.svg") center 50%/ 65% auto no-repeat;
+}
+.title .actions button:not(.primary) {
+  border-color: transparent;
+}
+.density {
+  font-size: 13px;
+}
+.density[aria-pressed="true"] {
+  color: var(--accent);
+  background: #e0f3ee;
+}
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid #20917f;
+  outline-offset: 2px;
+}
+.panel h3 {
+  color: #133e39;
+}
+.panel h3::before {
+  background: #138377;
+  width: 4px;
+  height: 0.95em;
+  content: "";
+  display: inline-block;
+  margin-right: 9px;
+  border-radius: 2px;
+  vertical-align: -0.08em;
+}
+
 .actions {
   flex-wrap: wrap;
 }
@@ -413,8 +489,8 @@ article {
   background: white;
   border: 1px solid var(--line);
   border-radius: 12px;
-  box-shadow: 0 3px 7px #12365f04;
-  padding: 20px 22px;
+  box-shadow: 0 3px 7px #164b3407;
+  padding: 17px 20px;
   min-width: 0;
 }
 .panel + .panel,
@@ -449,7 +525,7 @@ article p {
 article strong {
   font-size: clamp(20px, 1.75vw, 30px);
   letter-spacing: -0.5px;
-  color: #162d4b;
+  color: #133f3c;
   font-variant-numeric: tabular-nums;
   font-weight: 650;
 }
@@ -461,24 +537,61 @@ article strong {
   width: 22px;
   height: 22px;
 }
+.stats article:first-child i {
+  color: #267494;
+  background: #e2f2fa;
+}
+.stats article.critical strong,
+.stats article.critical i {
+  color: #ab402e;
+}
+.stats article.critical i {
+  background: #ffebe6;
+}
+.scale {
+  position: relative;
+  margin: 22px 0 5px;
+  height: 7px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    #6db6a5 var(--alert),
+    #efb552 var(--alert) var(--assured),
+    #e76e51 var(--assured)
+  );
+}
+.review .tag {
+  margin-left: 10px;
+}
+.scale i {
+  position: absolute;
+  top: 50%;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #124e49;
+  border: 2px solid white;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 1px #154e4b44;
+}
 .stats article:nth-child(2) i {
-  background: #dcf6f5;
-  color: #029e99;
+  background: #d8f4ed;
+  color: #067467;
 }
 .stats article:nth-child(3) i {
-  background: #f0ecfc;
-  color: #7554c3;
+  background: #f4eee2;
+  color: #986322;
 }
 .stats article:last-child i {
   background: #e3f8ef;
-  color: #129360;
+  color: #117c5b;
 }
 .stats article.warning i {
-  color: #df8a19;
+  color: #b66815;
   background: #fff1dd;
 }
 .stats .warning strong {
-  color: #cc740d;
+  color: #a0580c;
 }
 .split {
   grid-template-columns: minmax(0, 1fr) 288px;
@@ -503,11 +616,11 @@ article strong {
 }
 .pair {
   color: var(--muted);
-  margin-top: 17px;
+  margin-top: 15px;
   font-size: 13px;
 }
 .pair b {
-  color: #213752;
+  color: #1e3e37;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
@@ -534,32 +647,33 @@ article strong {
 footer {
   text-align: center;
   font-size: 12px;
-  color: #8394a9;
+  color: #5e7770;
   padding: 24px 0 12px;
 }
 .tag {
   display: inline-block;
   font-weight: 500;
   font-size: 12px;
-  color: #2861b3;
-  background: #eaf2ff;
+  color: #256185;
+  background: #e6f2fa;
   border-radius: 5px;
   padding: 4px 9px;
 }
 .green {
   background: #e4f7f1;
-  color: #078363;
+  color: #06604b;
 }
 .note {
+  line-height: 1.7;
   padding: 12px 15px;
-  background: #e7f1ff;
-  color: #295889;
+  background: #e2f2ec;
+  color: #16564f;
   border-radius: 8px;
   margin: 14px 0;
 }
 .danger {
   background: #fff1e4;
-  color: #bd5b25;
+  color: #984016;
 }
 .table,
 pre {
@@ -576,18 +690,18 @@ table {
 td,
 th {
   padding: 14px 13px;
-  border-bottom: 1px solid #ecf0f6;
+  border-bottom: 1px solid #e5eee9;
   max-width: 440px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 th {
-  background: #f5f8fc;
+  background: #f2f7f4;
   color: var(--muted);
   font-weight: 500;
 }
 tr:hover {
-  background: #f9fbff;
+  background: #f6fbf8;
 }
 td small {
   margin-top: 4px;
@@ -598,25 +712,25 @@ td small {
   color: var(--muted);
 }
 .members {
-  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   margin-top: 15px;
 }
 .members span {
   padding: 12px;
   color: var(--muted);
   font-size: 13px;
-  background: #f1f6fc;
+  background: #eff7f4;
   border-radius: 6px;
 }
 .members b {
-  color: #244365;
+  color: #204740;
   margin: 0 5px;
 }
 .overlay,
 .veil {
   position: fixed;
   inset: 0;
-  background: #0b204466;
+  background: #072a2c70;
   z-index: 20;
   display: grid;
   place-items: center;
@@ -637,7 +751,7 @@ td small {
 pre,
 textarea {
   font-family: Consolas, monospace;
-  background: #f5f8fb;
+  background: #f3f7f5;
   font-size: 13px;
   line-height: 1.55;
   max-height: 330px;
@@ -661,13 +775,50 @@ pre {
 .phone {
   display: none;
 }
+.compact .panel:not(.dialog),
+.compact article {
+  padding: 12px 15px;
+}
+.compact td,
+.compact th {
+  padding: 7px 10px;
+}
+.compact .pair {
+  margin-top: 10px;
+}
+.compact .title {
+  min-height: 0;
+  padding: 9px 15px;
+}
+.compact .graph {
+  min-height: 316px;
+  height: 33vh;
+}
+.compact .stats {
+  margin: 10px 0;
+}
+.compact .title,
+.compact article p {
+  margin-bottom: 8px;
+}
+.compact .workspace {
+  padding-top: 12px;
+}
+@media (min-aspect-ratio: 17/10) and (min-width: 809px) {
+  .hero::before {
+    background-size: 100% 64%;
+  }
+  .hero-copy {
+    margin-top: 6vh;
+  }
+}
 @media (max-width: 1250px) {
   .stats i {
     width: 34px;
     height: 34px;
   }
   .workspace {
-    padding: 22px 20px;
+    padding: 16px 20px;
   }
   .panel,
   article {
@@ -741,12 +892,51 @@ pre {
   .line {
     flex-wrap: wrap;
   }
+  .members {
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 9px;
+  }
   .login {
     display: block;
   }
   .hero {
-    padding: 34px 7vw;
+    min-height: 226px;
+    padding: 36px 7vw;
   }
+  .hero::before {
+    background-position: center 58%;
+  }
+  .hero::after {
+    background: linear-gradient(
+      90deg,
+      #e2f1eb 12%,
+      #e2f1ebbe 46%,
+      transparent 84%
+    );
+  }
+  .hero-copy {
+    margin: 0;
+  }
+  .hero .en {
+    font-size: 10px;
+    letter-spacing: 1.4px;
+  }
+  .panorama {
+    background-size:
+      100%,
+      90% auto;
+    opacity: 0.42;
+  }
+  .title {
+    padding: 14px;
+  }
+  .title p {
+    color: #174840;
+  }
+  .compact .graph {
+    min-height: 360px;
+  }
+
   .hero .brand,
   .hero .footnote,
   .hero p:not(.en) {
@@ -773,6 +963,7 @@ pre {
     height: 55px;
   }
   .crumb,
+  .density span,
   .avatar {
     display: none;
   }
@@ -784,6 +975,51 @@ pre {
   }
   .title h2 {
     font-size: 21px;
+  }
+  .title p {
+    font-size: 12px;
+    margin: 3px 0;
+  }
+  .panorama {
+    background:
+      linear-gradient(90deg, #e0eee7 27%, #e0eee7a0 63%, transparent),
+      url("/qinghe-valley.svg") right 41%/90% auto no-repeat;
+    opacity: 0.69;
+  }
+  .panorama + div {
+    width: 100%;
+  }
+  .hero::before {
+    background-size: cover;
+  }
+  .hero h1 {
+    font-size: 30px;
+  }
+  .signin {
+    padding: 32px 0;
+  }
+  .loginIcon {
+    display: none;
+  }
+  .signin h2 {
+    font-size: 24px;
+  }
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stats strong {
+    font-size: clamp(16px, 4.8vw, 21px);
+  }
+  .review {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .compact .panel:not(.dialog),
+  .compact article {
+    padding: 10px;
+  }
+  .tag {
+    margin-left: 3px;
   }
   .panel,
   article {

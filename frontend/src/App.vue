@@ -10,6 +10,8 @@ import {
 import {
   Activity,
   ArrowRight,
+  Rows2,
+  Rows3,
   ArrowLeft,
   Bell,
   ChevronRight,
@@ -36,7 +38,7 @@ import {
   Waves,
   X,
 } from "lucide-vue-next";
-import RecordBrowser from "./RecordBrowser.vue"
+import RecordBrowser from "./RecordBrowser.vue";
 import { ElMessage } from "element-plus";
 const Hydrograph = defineAsyncComponent(() => import("./Hydrograph.vue"));
 function toast(
@@ -66,6 +68,11 @@ const roles: Record<string, string> = {
   chief: "值班长",
   admin: "管理员",
 };
+const compact = ref(localStorage.getItem("qh-density") === "compact");
+function toggleDensity() {
+  compact.value = !compact.value;
+  localStorage.setItem("qh-density", compact.value ? "compact" : "normal");
+}
 const page = ref(0),
   drawer = ref(false),
   busy = ref(false),
@@ -110,13 +117,21 @@ const result = computed(() => entry.value?.result);
 const limits = computed(
   () => entry.value?.snapshot?.thresholds || overview.value.thresholds || [],
 );
-const knownCount = computed(() => input.value?.obs?.filter((q: unknown) => q != null).length ?? 0);
-const maxCut = computed(() => Math.min(knownCount.value, (input.value?.time?.length || 1) - 1));
-const partial = computed(() => knownCount.value > 0 && knownCount.value < input.value.time.length);
+const knownCount = computed(
+  () => input.value?.obs?.filter((q: unknown) => q != null).length ?? 0,
+);
+const maxCut = computed(() =>
+  Math.min(knownCount.value, (input.value?.time?.length || 1) - 1),
+);
+const partial = computed(
+  () => knownCount.value > 0 && knownCount.value < input.value.time.length,
+);
 const peaks = computed(
   () =>
     result.value?.peak ??
-    (input.value?.obs ? Math.max(...input.value.obs.slice(0, knownCount.value)) : null),
+    (input.value?.obs
+      ? Math.max(...input.value.obs.slice(0, knownCount.value))
+      : null),
 );
 const total = computed(() =>
   input.value?.rain?.reduce((a: number, b: number) => a + b, 0),
@@ -136,6 +151,10 @@ const level = computed(() =>
         ? "达到警戒"
         : "警戒以下",
 );
+const scaleMax = computed(
+  () => Math.max(1, limits.value[1] || 0, peaks.value || 0) * 1.08,
+);
+const onScale = (n: number) => (100 * n) / scaleMax.value + "%";
 const metrics = computed(() => result.value?.metrics);
 const candidates = computed(() =>
   datasets.value.filter((d) => !d.issues.length),
@@ -170,7 +189,9 @@ async function request(
     const detail = Array.isArray(e.detail)
       ? e.detail.map((x: any) => x.loc.at(-1) + " " + x.msg).join("，")
       : e.detail;
-    throw Object.assign(new Error(detail || "服务暂不可用"), {status: response.status});
+    throw Object.assign(new Error(detail || "服务暂不可用"), {
+      status: response.status,
+    });
   }
   return binary ? response.blob() : response.json();
 }
@@ -220,14 +241,9 @@ async function login() {
 }
 async function refresh() {
   const rows = await Promise.all(
-    [
-      "overview",
-      "datasets",
-      "schemes",
-      "alerts",
-      "monitor",
-      "audits",
-    ].map((p) => request(p)),
+    ["overview", "datasets", "schemes", "alerts", "monitor", "audits"].map(
+      (p) => request(p),
+    ),
   );
   [
     overview.value,
@@ -311,24 +327,25 @@ async function compute(id?: string) {
   let res: Row;
   try {
     res = await request(
-    id ? "forecasts/" + id + "/replay" : "forecasts",
-    id
-      ? {}
-      : {
-          scheme: sid.value,
-          version: current.value.version,
-          require_active: sid.value === overview.value.active.scheme,
-          dataset: dataset.value,
-          ensemble: mode.value === "ensemble",
-          correct_until: mode.value === "correct" ? cut.value : 0,
-        },
-  );
+      id ? "forecasts/" + id + "/replay" : "forecasts",
+      id
+        ? {}
+        : {
+            scheme: sid.value,
+            version: current.value.version,
+            require_active: sid.value === overview.value.active.scheme,
+            dataset: dataset.value,
+            ensemble: mode.value === "ensemble",
+            correct_until: mode.value === "correct" ? cut.value : 0,
+          },
+    );
   } catch (e: any) {
     if (id || e.status !== 409) throw e;
     const previous = current.value;
     const wasActive = sid.value === overview.value.active.scheme;
     await refresh();
-    if (wasActive || !schemes.value.some(s => s.id === sid.value)) sid.value = overview.value.active.scheme;
+    if (wasActive || !schemes.value.some((s) => s.id === sid.value))
+      sid.value = overview.value.active.scheme;
     draft.value = { before: previous, message: e.message };
     modal.value = "方案已变更";
     return;
@@ -441,13 +458,18 @@ async function change(s: Row, v?: number) {
   toast("方案已更新");
 }
 async function loadPeers() {
-  if(!entry.value) return
-  const p = new URLSearchParams({dataset:entry.value.dataset,status:'done',page_size:'25',page:String(1+Math.floor(peers.value.length/25))})
-  if(peerAnchor.value!=null)p.set('anchor',String(peerAnchor.value))
-  const data = await request('forecasts/page?'+p)
-  peerTotal.value=data.total
-  peerAnchor.value=data.anchor
-  peers.value.push(...data.items)
+  if (!entry.value) return;
+  const p = new URLSearchParams({
+    dataset: entry.value.dataset,
+    status: "done",
+    page_size: "25",
+    page: String(1 + Math.floor(peers.value.length / 25)),
+  });
+  if (peerAnchor.value != null) p.set("anchor", String(peerAnchor.value));
+  const data = await request("forecasts/page?" + p);
+  peerTotal.value = data.total;
+  peerAnchor.value = data.anchor;
+  peers.value.push(...data.items);
 }
 async function compareRun(id: string) {
   compare.value = id ? (await request("forecasts/" + id)).result : undefined;
@@ -463,41 +485,16 @@ async function notify() {
 <template>
   <div v-if="!logged" class="login">
     <div class="hero">
-      <div class="brand">
-        <i><Waves /></i>青河流域
-      </div>
-      <div>
+      <div class="brand"><img src="/qinghe.svg" alt="" />青河流域</div>
+      <div class="hero-copy">
         <p class="en">QINGHE &nbsp; / &nbsp; FLOOD FORECASTING</p>
         <h1>青河流域<br />洪水预报系统</h1>
         <p>新安江模型　 ·　 六站雨情　 ·　 流域洪水演算</p>
       </div>
-      <div class="river">
-        <svg viewBox="0 0 800 420" preserveAspectRatio="none">
-          <path
-            v-for="n in 48"
-            :key="n"
-            :d="
-              'M-70 ' +
-              (190 + n * 6) +
-              ' Q120 ' +
-              (270 + n * 5) +
-              ' 325 ' +
-              (180 + n * 3) +
-              ' T 615 ' +
-              (145 + n * 3) +
-              ' T 890 ' +
-              (45 + n * 7)
-            "
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.1"
-          />
-        </svg>
-      </div>
       <span class="footnote">青河水文站　/　虚拟教学流域</span>
     </div>
     <form class="signin" @submit.prevent="act(login)">
-      <div class="loginIcon"><Waves /></div>
+      <img src="/qinghe.svg" class="loginIcon" alt="" />
       <h2>登录工作台</h2>
       <p>请选择本次值班身份</p>
       <div class="tabs">
@@ -505,6 +502,7 @@ async function notify() {
           v-for="(r, key) in roles"
           type="button"
           :class="{ on: role === key }"
+          :aria-pressed="role === key"
           @click="role = key"
           :key="key"
         >
@@ -528,11 +526,11 @@ async function notify() {
       <small>本地演示口令 <b>qinghe-demo</b> · 仅供课程实践</small>
     </form>
   </div>
-  <div v-else class="shell">
+  <div v-else class="shell" :class="{ compact }">
     <div v-if="drawer" class="veil" @click="drawer = false"></div>
     <aside :class="{ open: drawer }">
       <div class="brand">
-        <i><Waves /></i>
+        <img src="/qinghe.svg" alt="" />
         <div>青河流域<small>FLOOD FORECAST</small></div>
       </div>
       <div class="section">业务导航</div>
@@ -540,14 +538,13 @@ async function notify() {
         v-for="(p, i) in pages"
         :key="p"
         :class="{ active: page === i }"
+        :aria-current="page === i ? 'page' : undefined"
         @click="go(i)"
       >
         <component :is="icons[i]" />{{ p
-        }}<span
-          v-if="i === 4 && monitor.pending"
-          class="count"
-          >{{ monitor.pending }}</span
-        >
+        }}<span v-if="i === 4 && monitor.pending" class="count">{{
+          monitor.pending
+        }}</span>
       </button>
       <div class="sidebottom">
         <span><Radio /> 模型服务</span
@@ -558,11 +555,27 @@ async function notify() {
     </aside>
     <main>
       <header>
-        <button class="ghost phone" @click="drawer = true"><Menu /></button>
+        <button
+          class="ghost phone"
+          aria-label="打开导航"
+          @click="drawer = true"
+        >
+          <Menu />
+        </button>
         <div class="crumb">
           洪水预报系统 <ChevronRight /> <strong>{{ pages[page] }}</strong>
         </div>
         <div class="spacer"></div>
+        <button
+          class="ghost density"
+          :aria-pressed="compact"
+          aria-label="紧凑视图"
+          :title="compact ? '切换为舒展视图' : '切换为紧凑视图'"
+          @click="toggleDensity"
+        >
+          <Rows2 v-if="compact" /><Rows3 v-else />
+          <span>{{ compact ? "紧凑" : "舒展" }}</span>
+        </button>
         <button class="ghost" title="刷新" @click="act(refresh)">
           <RefreshCw />
         </button>
@@ -576,6 +589,7 @@ async function notify() {
       </header>
       <div class="workspace">
         <div class="title">
+          <div class="panorama" aria-hidden="true"></div>
           <div>
             <h2>{{ pages[page] }}</h2>
             <p>
@@ -644,7 +658,8 @@ async function notify() {
           <div v-if="!entry" class="panel settings">
             <label
               >水文数据<select
-                :value="dataset" :disabled="busy"
+                :value="dataset"
+                :disabled="busy"
                 @change="
                   act(() => choose(($event.target as HTMLSelectElement).value))
                 "
@@ -655,7 +670,11 @@ async function notify() {
               </select></label
             >
             <label
-              >预报方案<select :disabled="busy" v-model="sid" @change="act(switchScheme)">
+              >预报方案<select
+                :disabled="busy"
+                v-model="sid"
+                @change="act(switchScheme)"
+              >
                 <option v-for="s in schemes" :key="s.id" :value="s.id">
                   {{ s.current.name }} · v{{ s.selected }}
                 </option>
@@ -682,7 +701,11 @@ async function notify() {
             <div>
               <b>{{ entry.snapshot.name }}</b>
               <span class="tag" :class="{ green: entry.issued }">{{
-                entry.issued ? "已签发" : entry.purpose === "replay" ? "历史回放" : "待复核"
+                entry.issued
+                  ? "已签发"
+                  : entry.purpose === "replay"
+                    ? "历史回放"
+                    : "待复核"
               }}</span>
               <p>
                 {{ entry.snapshot.scheme.name }} v{{ entry.version }}　·　{{
@@ -714,15 +737,46 @@ async function notify() {
               </button>
             </div>
           </div>
-          <div v-if="entry?.purpose === 'replay'" class="note">历史回放仅供复盘，不发送洪水预警，也不进入签发流程。</div>
-          <div v-if="result?.replay_max_diff != null" class="note">
-            按历史快照复算完成，最大流量差
-            {{ fmt(result.replay_max_diff, 6) }} m³/s
+          <div v-if="entry?.purpose === 'replay'" class="note">
+            历史回放仅供复盘，不发送洪水预警，也不进入签发流程。
+            <span v-if="result?.replay_max_diff != null"
+              >与原预报逐时段比较，最大流量差
+              {{ fmt(result.replay_max_diff, 6) }} m³/s。</span
+            >
           </div>
-          <div v-if="partial" class="note">前 {{knownCount}} 个时段有实测。自 {{input.time[knownCount]}} 起的 {{input.time.length-knownCount}} 个时段为未来预报期，未观测流量保留为空。</div>
+          <div v-if="partial" class="note">
+            前 {{ knownCount }} 个时段有实测。自
+            {{ input.time[knownCount] }} 起的
+            {{
+              input.time.length - knownCount
+            }}
+            个时段为未来预报期，未观测流量保留为空。
+          </div>
           <div class="note" v-if="!partial && result?.corrections?.length">
-            <template v-if="result.forecast_start">预报从 {{ result.forecast_start }} 开始，共 {{ result.forecast_count }} 个时段。洪峰、阈值判别和精度只统计预报期。</template>
-            <template v-else>旧版全场统计，含校正期。请重新起报以查看未来洪峰。</template>
+            <template v-if="result.forecast_start"
+              >预报从 {{ result.forecast_start }} 开始，共
+              {{
+                result.forecast_count
+              }}
+              个时段。洪峰、阈值判别和精度只统计预报期。</template
+            >
+            <template v-else
+              >旧版全场统计，含校正期。请重新起报以查看未来洪峰。</template
+            >
+          </div>
+          <div
+            v-if="
+              !entry &&
+              mode === 'correct' &&
+              Number.isInteger(cut) &&
+              cut > 0 &&
+              cut <= maxCut &&
+              !partial
+            "
+            class="note"
+          >
+            预报从 {{ input.time[cut] }} 开始，共
+            {{ input.time.length - cut }} 个时段。此前的实测流量用于校正。
           </div>
           <div class="stats">
             <article>
@@ -732,7 +786,11 @@ async function notify() {
             </article>
             <article>
               <i><Waves /></i>
-              <p>{{ result ? "预报" : "实测" }}洪峰</p>
+              <p>
+                {{
+                  result ? "预报洪峰" : partial ? "已测时段峰值" : "实测洪峰"
+                }}
+              </p>
               <strong>{{ fmt(peaks) }}</strong> m³/s
             </article>
             <article>
@@ -740,7 +798,12 @@ async function notify() {
               <p>峰现时间</p>
               <strong>{{ peakAt.slice(5, 16) || "—" }}</strong>
             </article>
-            <article :class="{ warning: peaks != null && peaks >= limits[0] }">
+            <article
+              :class="{
+                warning: peaks != null && peaks >= limits[0],
+                critical: peaks != null && peaks >= limits[1],
+              }"
+            >
               <i><Activity /></i>
               <p>洪峰判别</p>
               <strong>{{ level }}</strong>
@@ -792,7 +855,13 @@ async function notify() {
                     {{ stamp(j.created) }} · v{{ j.version }}
                   </option>
                 </select>
-                <button v-if="peers.length < peerTotal" class="link" @click="act(loadPeers)">更多记录</button>
+                <button
+                  v-if="peers.length < peerTotal"
+                  class="link"
+                  @click="act(loadPeers)"
+                >
+                  更多记录
+                </button>
               </div>
             </section>
             <div class="sidecards">
@@ -813,7 +882,11 @@ async function notify() {
                   </div>
                   <p v-if="partial">未来流量尚无实测，预报期指标暂缺。</p>
                   <p v-else-if="!metrics">实测缺失或无方差，无法评价。</p>
-                  <p v-if="result.observed_metrics">仅历史未校正段 · DC {{fmt(result.observed_metrics.DC,4)}}，RMSE {{fmt(result.observed_metrics.RMSE)}} m³/s</p>
+                  <p v-if="result.observed_metrics">
+                    仅历史未校正段 · DC
+                    {{ fmt(result.observed_metrics.DC, 4) }}，RMSE
+                    {{ fmt(result.observed_metrics.RMSE) }} m³/s
+                  </p>
                 </template>
                 <template v-else
                   ><div class="pair">
@@ -832,6 +905,17 @@ async function notify() {
               </section>
               <section class="panel">
                 <h3>防汛特征值</h3>
+                <div
+                  v-if="limits.length === 2 && peaks != null"
+                  class="scale"
+                  aria-hidden="true"
+                  :style="{
+                    '--alert': onScale(limits[0]),
+                    '--assured': onScale(limits[1]),
+                  }"
+                >
+                  <i :style="{ left: onScale(peaks) }"></i>
+                </div>
                 <div class="pair">
                   <span><i class="flag"></i>警戒流量</span
                   ><b>{{ limits[0] }} m³/s</b>
@@ -861,9 +945,7 @@ async function notify() {
             <h3>滚动校正记录</h3>
             <p>
               前
-              {{
-                result.corrections.length
-              }}
+              {{ result.corrections.length }}
               个时段用实测流量更新下一时段河道出口初态。
             </p>
             <div class="table">
@@ -945,7 +1027,15 @@ async function notify() {
             </table>
           </div>
         </section>
-        <RecordBrowser v-if="page===2 || page===4" :key="page" :review="page===4" :request="request" :pulse="pulse" :reset="refreshIndex" @open="(id: string) => act(()=>show(id))" />
+        <RecordBrowser
+          v-if="page === 2 || page === 4"
+          :key="page"
+          :review="page === 4"
+          :request="request"
+          :pulse="pulse"
+          :reset="refreshIndex"
+          @open="(id: string) => act(() => show(id))"
+        />
         <template v-if="page === 3">
           <div class="note" v-if="role !== 'admin'">
             仅管理员可新增、归档和切换方案。启用旧版本即可回滚。
@@ -1090,13 +1180,21 @@ async function notify() {
       <section class="panel dialog" role="dialog" :aria-label="modal">
         <div class="line">
           <h3>{{ modal }}</h3>
-          <button class="ghost" @click="modal = ''"><X /></button>
+          <button class="ghost" aria-label="关闭对话框" @click="modal = ''">
+            <X />
+          </button>
         </div>
         <template v-if="modal === '方案已变更'">
           <p>{{ draft.message }}。未创建预报任务，原水文批次已保留。</p>
-          <div class="pair"><span>原选择</span><b>{{ draft.before.name }} · v{{ draft.before.version }}</b></div>
-          <div class="pair"><span>最新选择</span><b>{{ current.name }} · v{{ current.version }}</b></div>
-          <button class="primary" @click="modal=''">返回核对后再起报</button>
+          <div class="pair">
+            <span>原选择</span
+            ><b>{{ draft.before.name }} · v{{ draft.before.version }}</b>
+          </div>
+          <div class="pair">
+            <span>最新选择</span
+            ><b>{{ current.name }} · v{{ current.version }}</b>
+          </div>
+          <button class="primary" @click="modal = ''">返回核对后再起报</button>
         </template>
         <template v-if="modal === '值班消息'">
           <div v-for="a in alerts" class="message" :key="a.id">
@@ -1122,7 +1220,11 @@ async function notify() {
               "
           /></label>
           <label
-            >未来时段的实测流量可在行末连续留空，雨量和蒸发量仍须完整。<textarea v-model="raw" rows="7" required></textarea>
+            >未来时段的实测流量可在行末连续留空，雨量和蒸发量仍须完整。<textarea
+              v-model="raw"
+              rows="7"
+              required
+            ></textarea>
           </label>
           <label
             >期初状态 JSON<textarea
