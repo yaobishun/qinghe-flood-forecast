@@ -881,8 +881,22 @@ components:
         scheme:
           anyOf:
           - type: integer
+            minimum: 1.0
           - type: 'null'
           title: Scheme
+          description: 指定方案时须一并提交页面显示的版本号
+        version:
+          anyOf:
+          - type: integer
+            minimum: 1.0
+          - type: 'null'
+          title: Version
+          description: 预期方案版本，已切换则返回 409
+        require_active:
+          type: boolean
+          title: Require Active
+          description: 起报时确认所选方案仍是默认方案
+          default: false
         dataset:
           anyOf:
           - type: string

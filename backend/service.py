@@ -76,7 +76,19 @@ class Service(Catalog, Schemes):
         allow(user, "forecaster", "chief")
 
         def run(db):
-            cfg = version(db, data.scheme)
+            if (data.scheme is None) != (data.version is None):
+                raise HTTPException(422, "指定方案时须同时提供方案编号和版本号")
+            # Compare and freeze inside the same BEGIN IMMEDIATE transaction.
+            try:
+                cfg = version(db, data.scheme)
+            except HTTPException as exc:
+                if data.scheme is not None and exc.status_code == 404:
+                    raise HTTPException(409, "该方案已归档或不存在，请重新选择") from exc
+                raise
+            if data.require_active and version(db)["scheme"] != cfg["scheme"]:
+                raise HTTPException(409, "默认方案已变更，请核对后再起报")
+            if data.version is not None and cfg["version"] != data.version:
+                raise HTTPException(409, f"方案已从 v{data.version} 切换到 v{cfg['version']}，请重新确认")
             return enqueue(db, user, options(freeze(db, cfg, data.dataset), data))
 
         return self.store.write(user, key, "forecast", data.model_dump(), run)

@@ -44,7 +44,9 @@ class Forecast(Input):
     correct_until: int = Field(
         0, ge=0, le=4999, description="用前 N 个时段的实测修正下一时段初态"
     )
-    scheme: int | None = None
+    scheme: int | None = Field(None, ge=1, description="指定方案时须一并提交页面显示的版本号")
+    version: int | None = Field(None, ge=1, description="预期方案版本，已切换则返回 409")
+    require_active: bool = Field(False, description="起报时确认所选方案仍是默认方案")
     dataset: str | None = None
 
 

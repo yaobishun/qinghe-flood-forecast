@@ -183,7 +183,7 @@ async function request(
     const detail = Array.isArray(e.detail)
       ? e.detail.map((x: any) => x.loc.at(-1) + " " + x.msg).join("，")
       : e.detail;
-    throw new Error(detail || "服务暂不可用");
+    throw Object.assign(new Error(detail || "服务暂不可用"), {status: response.status});
   }
   return binary ? response.blob() : response.json();
 }
@@ -325,17 +325,31 @@ async function show(id: string) {
   go(0);
 }
 async function compute(id?: string) {
-  const res = await request(
+  let res: Row;
+  try {
+    res = await request(
     id ? "forecasts/" + id + "/replay" : "forecasts",
     id
       ? {}
       : {
           scheme: sid.value,
+          version: current.value.version,
+          require_active: sid.value === overview.value.active.scheme,
           dataset: dataset.value,
           ensemble: mode.value === "ensemble",
           correct_until: mode.value === "correct" ? cut.value : 0,
         },
   );
+  } catch (e: any) {
+    if (id || e.status !== 409) throw e;
+    const previous = current.value;
+    const wasActive = sid.value === overview.value.active.scheme;
+    await refresh();
+    if (wasActive || !schemes.value.some(s => s.id === sid.value)) sid.value = overview.value.active.scheme;
+    draft.value = { before: previous, message: e.message };
+    modal.value = "方案已变更";
+    return;
+  }
   modal.value = "";
   for (let n = 0; n < 360; n++) {
     const d = await request("forecasts/" + res.id);
@@ -1153,6 +1167,12 @@ async function notify() {
           <h3>{{ modal }}</h3>
           <button class="ghost" @click="modal = ''"><X /></button>
         </div>
+        <template v-if="modal === '方案已变更'">
+          <p>{{ draft.message }}。未创建预报任务，原水文批次已保留。</p>
+          <div class="pair"><span>原选择</span><b>{{ draft.before.name }} · v{{ draft.before.version }}</b></div>
+          <div class="pair"><span>最新选择</span><b>{{ current.name }} · v{{ current.version }}</b></div>
+          <button class="primary" @click="modal=''">返回核对后再起报</button>
+        </template>
         <template v-if="modal === '值班消息'">
           <div v-for="a in alerts" class="message" :key="a.id">
             <span class="tag">{{ a.kind }}</span> {{ a.message
